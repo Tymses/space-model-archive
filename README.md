@@ -141,4 +141,4 @@ The browser-based **Convert to STL** action is marked **BETA** wherever it is of
 
 Modern Blender polygon faces are triangulated with projected ear clipping rather than a simple vertex fan, which can create zero-area triangles for concave faces. After Three.js exports the world-transformed binary STL, SPACEMESHER removes only zero-area facets and updates the binary triangle count; non-finite coordinates or malformed STL lengths are rejected. The cleanup operates on exported coordinates (millimetres in the Scaling workflow), not on the original BLEND file.
 
-CI imports the official NASA InSight BLEND fixture in a browser, exports it through Three.js, compares object transforms and bounds with native Blender, and checks the resulting binary STL against the native non-degenerate triangle count.
+CI imports the official NASA InSight BLEND fixture in a browser, exports it through Three.js, compares object transforms and bounds with native Blender, and checks binary validity, zero-area facets, bounds and total triangle surface area against native Blender.
