@@ -44,7 +44,10 @@ for index in range(triangle_count):
             minimum[axis] = min(minimum[axis], vertex[axis])
             maximum[axis] = max(maximum[axis], vertex[axis])
 
-size_mm = [(maximum[i] - minimum[i]) * 1000 for i in range(3)]
+# The browser pipeline converts BLEND metres to millimetres before STLExporter.
+# Binary STL is unitless, but these emitted coordinates are already millimetres.
+# Do not multiply by 1000 again here.
+size_mm = [maximum[i] - minimum[i] for i in range(3)]
 expected_size = result["sizeMm"]
 bounds_error = max(abs(size_mm[i] - expected_size[i]) for i in range(3))
 print(json.dumps({
