@@ -426,3 +426,16 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - A final browser-vs-native check showed every one of the 110 visible printable meshes had identical local vertex coordinates and world transforms, but the aggregate browser `Box3` was still 85.9 mm too large. Cause: the importer returned geometries without computing their local bounding boxes; Three.js therefore used stale/incomplete bounds when `Box3.setFromObject` ran. The importer now calls `geometry.computeBoundingBox()` after populating positions and before returning each mesh. This corrects preview framing, displayed dimensions and Scaling workspace input without changing STL vertex data.
 
 - The remaining 85.9 mm bounds discrepancy was traced to bounds being derived from all stored mesh vertices rather than only vertices referenced by polygon triangles. The browser STL exporter emits polygon-indexed triangles; isolated/unreferenced mesh vertices must not enlarge the printable bounds. The application now computes exact world bounds from each mesh's used index buffer (respecting drawRange) and transforms those vertices by matrixWorld. The native Blender comparison computes bounds from polygon-referenced vertices as well.
+
+
+## 20. Browser STL unit validation and degenerate-triangle audit — 30 November 2026
+
+- Current live `main` remains `9ff3b0af5d1b6e356ae856ca08a306055bf15457`; the reported `BLEND_INVALID_DNA_SIZE` is still present in `main` because PR #30 has not been merged or deployed.
+- PR #30 (`e5442a44bd5f340bd90acdb9aefeff3bfa0909d3`) contains the parser TLEN fix and an exact NASA InSight browser conversion test. Parser fixture, browser import, geometry creation and STL byte-count checks pass on the PR head; the final binary STL geometry validation currently fails.
+- Confirmed validation defect: the browser conversion sets the BLEND scene scale to millimetres before calling Three.js `STLExporter`. The binary STL therefore already contains millimetre coordinates. `tests/validate-binary-stl.py` incorrectly multiplied the STL extents by 1000 a second time, reporting e.g. 6,135,377 mm instead of the expected 6,135.377 mm. The validator now compares the raw STL coordinate extents directly to the browser's millimetre dimensions.
+- The same failed CI run counted 24 zero-area triangles in the browser-generated STL. The native Blender export is now audited for its own zero-area triangle count before the browser STL is accepted. Do not silently drop triangles until this native comparison establishes whether they are already present in the source/export.
+- The native Blender export has been moved before browser STL validation in the workflow so both results are available in the same CI run.
+- Safety branch: `backup/before-blend-stl-unit-validation-2026-11-30` from inspected main `9ff3b0af5d1b6e356ae856ca08a306055bf15457`.
+- Implementation remains on PR #30 branch `fix/blend-dna-struct-size-2026-11-27`.
+- Files changed in this validation correction: `tests/validate-binary-stl.py`, `tests/blend-native-inspection.py`, `.github/workflows/test-model-workspace.yml`, `PROJECT_HANDBOOK.md`.
+- Rollback for the production baseline: `backup/before-blend-stl-unit-validation-2026-11-30`; no production files were changed by this validator-only correction.
