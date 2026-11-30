@@ -379,3 +379,39 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - GitHub Pages build and deployment run `46072701220` completed successfully, including the **Deploy to GitHub Pages** job.
 - The website deployment is confirmed. The exact InSight `.blend` file has not yet been converted end-to-end in a browser, so the fix is not claimed to have visually resolved that specific file. The parser regression test and CI establish the code-level correction only.
 - Documentation follow-up safety branch: `backup/after-blend-parser-offset-fix-2026-11-27`, created from merge commit `5a5426db35d28027098f9656f12a21fea5b6265f`; documentation branch: `docs/blend-parser-offset-fix-verification-2026-11-27`.
+
+
+## 19. Blender SDNA and NASA InSight browser-to-STL repair — 30 November 2026
+
+### Pre-flight and branch isolation
+- Re-read this handbook, `SPACEMESHER_WORKFLOW_CHECKLIST.md`, the PR template, README conversion notes, current parser/importer, application conversion path and model-workspace tests.
+- Inspected actual `main`: `9ff3b0af5d1b6e356ae856ca08a306055bf15457`; inspected visible backup/feature branches and open PR #30.
+- PR #30 branch `fix/blend-dna-struct-size-2026-11-27` had 148 commits ahead of main and mixed the SDNA fix with unrelated scaling orientation, dimension/Worker search and UI changes. Its model-workspace job failed, so it is not safe to merge as-is.
+- Created rollback branch `backup/before-blend-dna-repair-2026-11-30` from the exact main commit above and isolated implementation branch `fix/blend-dna-struct-size-repaired-2026-11-30`.
+- The separate BOGY diary was searched for but was not accessible from the current task's file sources; it was not edited or synchronized.
+
+### Confirmed failure evidence
+- The original parser failure was caused by reading `SDNA[type].length`, which is not the compiled C structure size. The SDNA schema builder stored per-field lengths there; the actual compiled structure size, including padding, is in the `TLEN` table.
+- PR #30's parser correction correctly preserves TLEN as `SDNA[type].byteLength` and uses it for nested structure traversal.
+- PR #30's exact NASA InSight browser integration reached STL export: 171,394 triangles, 8,569,784 bytes, and bounds within approximately 0.00011 mm of the browser-reported dimensions. The CI job then failed because the browser STL contained 24 zero-area triangles.
+- Native Blender 5.0.1 exported the same source scene with 171,394 triangles and 8 zero-area triangles. Therefore 16 additional degenerate facets came from browser-side fan triangulation; this is a separate geometry defect from the SDNA size failure.
+
+### Scoped repair
+- Preserve the TLEN compiled size as `SDNA[type].byteLength`; reject missing/zero compiled sizes and use the exact size for nested inline structures and arrays.
+- Use projected ear-clipping triangulation for modern Blender n-gons rather than a simple fan, which can create zero-area facets for concave polygons.
+- Preserve Blender fixed-array numeric-key vectors, normalize quaternions and apply the transposed parent-inverse matrix so imported objects retain their native transforms.
+- Compute printable bounds from triangle-referenced vertices.
+- Run the exported binary STL through a shared cleaner that removes only zero-area facets, preserves STL records, rewrites the triangle count and rejects non-finite vertices or inconsistent binary lengths.
+- Add a browser integration test for the exact NASA InSight BLEND file and compare transforms, dimensions and non-degenerate triangle count with native Blender.
+
+### Files in the isolated implementation
+- `vendor/blend-parser.js`, `vendor/blend-importer.js`, `vendor/stl-utils.js`, `app.js`, `index.html`.
+- `tests/model-workspace.test.mjs`, `tests/blend-fixture.integration.mjs`, `tests/blend-browser.integration.mjs`, `tests/blend-fixture-browser.html`, `tests/blend-native-inspection.py`, `tests/compare-blend-transforms.mjs`, `tests/validate-binary-stl.py`, and `.github/workflows/test-model-workspace.yml`.
+- `README.md` and this handbook.
+
+### Verification status and limitations
+- The failing PR #30 CI evidence is recorded above. The isolated repair branch has been created from clean main; its new CI run must pass before any merge.
+- Local binary import/browser conversion is not available in this task runtime. The exact NASA fixture, Chromium browser test and native Blender comparison are delegated to GitHub Actions.
+- No Cloudflare Worker or production configuration is changed. No third-party model upload is introduced.
+- No claim is made that the live site is fixed until the clean PR is merged and the GitHub Pages deployment for that merge commit succeeds.
+- Rollback: `backup/before-blend-dna-repair-2026-11-30` at `9ff3b0af5d1b6e356ae856ca08a306055bf15457`.
