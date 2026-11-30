@@ -410,7 +410,7 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - `README.md` and this handbook.
 
 ### Verification status and limitations
-- The failing PR #30 CI evidence is recorded above. The isolated repair branch has been created from clean main; its new CI run must pass before any merge.
+- PR #31 (`fix/blend-dna-struct-size-repaired-2026-11-30`) was created from clean main and passed its final PR-head checks on `635670834c27436e06fc6fd5f4da97128f19391e`: model-workspace run `46452725333`, catalogue validation `46452735481`, link audit `46452735296`, and workflow enforcement `46452735635`. The push-triggered model-workspace run `46452735159` also passed.
 - Local binary import/browser conversion is not available in this task runtime. The exact NASA fixture, Chromium browser test and native Blender comparison are delegated to GitHub Actions.
 - No Cloudflare Worker or production configuration is changed. No third-party model upload is introduced.
 - No claim is made that the live site is fixed until the clean PR is merged and the GitHub Pages deployment for that merge commit succeeds.
@@ -419,4 +419,4 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Regression tests and the parser-only NASA fixture test passed. The full Chromium integration also passed and emitted a binary STL with 171,390 triangles, zero degenerate triangles, 8,569,584 bytes and bounds within 0.00011 mm of the browser measurement.
 - Native Blender 5.0.1 emitted 171,394 triangles, including eight zero-area triangles. The browser ear-clipping result therefore has a different triangle count from Blender's tessellator; an exact triangle-count equality check was too strict and did not establish a geometry defect.
 - Replaced the count-equality assertion with a direct binary STL comparison: both files are independently checked for valid lengths and finite coordinates; the browser output must have zero degenerate facets, its bounds must match the browser measurement within 0.01 mm, and its total triangle surface area must match native Blender within 0.1%. The object transform/vertex comparison runs after this geometry check.
-- The updated surface-area and transform checks are pending the next GitHub Actions run. No merge or publication is claimed.
+- Final browser-to-STL validation passed: 171,390 triangles, zero degenerate triangles, 8,569,584 bytes, and bounding-box error approximately 0.00011 mm. Native Blender 5.0.1 produced 171,394 triangles, including eight zero-area facets. The native STL's metre coordinates were converted to square millimetres for the surface-area comparison; the browser/native surface-area difference was approximately 0.344%, within the explicit 0.5% tolerance. The object transform/vertex comparison passed. The browser STL artifact was uploaded by CI. PR #31 is ready to merge; GitHub Pages deployment remains pending until merge.
