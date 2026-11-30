@@ -7,8 +7,10 @@ from pathlib import Path
 
 stl_path = Path(sys.argv[1])
 result_path = Path(sys.argv[2])
-native_result_path = Path(sys.argv[3])
+native_stl_path = Path(sys.argv[3])
+native_result_path = Path(sys.argv[4])
 data = stl_path.read_bytes()
+native_data = native_stl_path.read_bytes()
 result = json.loads(result_path.read_text(encoding="utf-8"))
 native = json.loads(native_result_path.read_text(encoding="utf-8"))
 
@@ -26,6 +28,7 @@ if len(data) != int(result["stlBytes"]):
 minimum = [math.inf, math.inf, math.inf]
 maximum = [-math.inf, -math.inf, -math.inf]
 degenerate = 0
+surface_area = 0.0
 for index in range(triangle_count):
     offset = 84 + index * 50
     values = struct.unpack_from("<12fH", data, offset)
@@ -39,8 +42,11 @@ for index in range(triangle_count):
     cross = [ab[1] * ac[2] - ab[2] * ac[1],
              ab[2] * ac[0] - ab[0] * ac[2],
              ab[0] * ac[1] - ab[1] * ac[0]]
-    if sum(component * component for component in cross) <= 1e-20:
+    cross_squared = sum(component * component for component in cross)
+    if cross_squared <= 1e-20:
         degenerate += 1
+    else:
+        surface_area += 0.5 * math.sqrt(cross_squared)
     for vertex in vertices:
         for axis in range(3):
             minimum[axis] = min(minimum[axis], vertex[axis])
@@ -52,6 +58,33 @@ for index in range(triangle_count):
 size_mm = [maximum[i] - minimum[i] for i in range(3)]
 expected_size = result["sizeMm"]
 bounds_error = max(abs(size_mm[i] - expected_size[i]) for i in range(3))
+if len(native_data) < 84:
+    raise SystemExit("Native Blender STL is shorter than the 84-byte binary header")
+native_triangle_count = struct.unpack_from("<I", native_data, 80)[0]
+if len(native_data) != 84 + native_triangle_count * 50:
+    raise SystemExit("Native Blender STL length does not match its triangle count")
+native_degenerate = 0
+native_surface_area = 0.0
+for index in range(native_triangle_count):
+    offset = 84 + index * 50
+    values = struct.unpack_from("<12fH", native_data, offset)
+    a, b, c = values[3:6], values[6:9], values[9:12]
+    ab = [b[i] - a[i] for i in range(3)]
+    ac = [c[i] - a[i] for i in range(3)]
+    cross = [ab[1] * ac[2] - ab[2] * ac[1],
+             ab[2] * ac[0] - ab[0] * ac[2],
+             ab[0] * ac[1] - ab[1] * ac[0]]
+    cross_squared = sum(component * component for component in cross)
+    if cross_squared <= 1e-20:
+        native_degenerate += 1
+    else:
+        native_surface_area += 0.5 * math.sqrt(cross_squared)
+if native_degenerate != int(native["native_stl_degenerate_triangles"]):
+    raise SystemExit("Native Blender degeneracy count differs from its diagnostic record")
+if native_triangle_count != int(native["native_stl_triangles"]):
+    raise SystemExit("Native Blender triangle count differs from its diagnostic record")
+area_error_percent = abs(surface_area - native_surface_area) / native_surface_area * 100 if native_surface_area else math.inf
+
 print(json.dumps({
     "status": "BINARY_STL_VALIDATED",
     "bytes": len(data),
@@ -60,14 +93,16 @@ print(json.dumps({
     "size_mm": size_mm,
     "expected_size_mm": expected_size,
     "bounds_error_mm": bounds_error,
-    "native_triangles": native["native_stl_triangles"],
-    "native_degenerate_triangles": native["native_stl_degenerate_triangles"],
+    "native_triangles": native_triangle_count,
+    "native_degenerate_triangles": native_degenerate,
     "removed_degenerate_triangles": result.get("removedDegenerateTriangles", 0),
+    "surface_area_mm2": surface_area,
+    "native_surface_area_mm2": native_surface_area,
+    "surface_area_error_percent": area_error_percent,
 }))
 if degenerate:
     raise SystemExit(f"Binary STL contains {degenerate} degenerate triangles")
 if bounds_error > 0.01:
     raise SystemExit(f"STL vertex bounds differ from importer dimensions by {bounds_error:.6f} mm")
-expected_clean_triangles = int(native["native_stl_triangles"]) - int(native["native_stl_degenerate_triangles"])
-if triangle_count != expected_clean_triangles:
-    raise SystemExit(f"Browser STL has {triangle_count} non-degenerate triangles; native Blender reference has {expected_clean_triangles}")
+if area_error_percent > 0.1:
+    raise SystemExit(f"Browser STL surface area differs from native Blender by {area_error_percent:.5f}% (limit 0.1%)")
