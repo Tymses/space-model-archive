@@ -2,6 +2,7 @@ import bpy
 import json
 import os
 import re
+import struct
 import sys
 from mathutils import Vector
 
@@ -108,6 +109,24 @@ else:
     raise RuntimeError("This Blender build has no STL export operator")
 if not os.path.isfile(output_path) or os.path.getsize(output_path) <= 84:
     raise RuntimeError("Native Blender STL export is empty or invalid")
+native_stl = open(output_path, "rb").read()
+if len(native_stl) < 84:
+    raise RuntimeError("Native Blender STL is shorter than its binary header")
+native_triangle_count = struct.unpack_from("<I", native_stl, 80)[0]
+if len(native_stl) != 84 + native_triangle_count * 50:
+    raise RuntimeError("Native Blender STL has an inconsistent binary triangle count")
+native_degenerate = 0
+for triangle_index in range(native_triangle_count):
+    offset = 84 + triangle_index * 50
+    values = struct.unpack_from("<12fH", native_stl, offset)
+    a, b, c = values[3:6], values[6:9], values[9:12]
+    ab = [b[i] - a[i] for i in range(3)]
+    ac = [c[i] - a[i] for i in range(3)]
+    cross = [ab[1] * ac[2] - ab[2] * ac[1],
+             ab[2] * ac[0] - ab[0] * ac[2],
+             ab[0] * ac[1] - ab[1] * ac[0]]
+    if sum(component * component for component in cross) <= 1e-20:
+        native_degenerate += 1
 result = {
     "status": "NATIVE_BLENDER_STL_OK",
     "version": bpy.app.version_string,
@@ -124,6 +143,8 @@ result = {
     "raw_bounds": [raw_maximum[i] - raw_minimum[i] for i in range(3)],
     "largest_objects": details[:20],
     "selected_objects": selected_details,
+    "native_stl_triangles": native_triangle_count,
+    "native_stl_degenerate_triangles": native_degenerate,
     "stl_bytes": os.path.getsize(output_path),
 }
 print("SPACEMESHER_NATIVE_BLENDER_RESULT=" + json.dumps(result, sort_keys=True))
