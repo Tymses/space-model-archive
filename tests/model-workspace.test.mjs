@@ -310,7 +310,7 @@ test("Blender modern meshes select only canonical position and corner-vertex lay
  assert.throws(()=>find([{name:".corner_edge",data:[{i:0},{i:1},{i:2}]}],[".corner_vert"],3,"loop vertex-index"),/missing its loop vertex-index attribute/);
 });
 test("legacy Blender polygons allocate exactly three indices per triangle",()=>{
- const source=read("vendor/blend-importer.js"),start=source.indexOf("function countLegacyTriangleIndices("),end=source.indexOf("\nexport function createBufferGeometry",start);
+ const source=read("vendor/blend-importer.js"),start=source.indexOf("function countLegacyTriangleIndices("),end=source.indexOf("\nexport function triangulatePolygonIndices",start);
  assert.ok(start>=0&&end>start);
  const count=new Function(source.slice(start,end)+"\nreturn countLegacyTriangleIndices;")();
  assert.equal(count([{totloop:3}]),3);assert.equal(count([{totloop:4}]),6);assert.equal(count([{totloop:5}]),9);
@@ -333,7 +333,7 @@ test("all button-like controls receive a short click acknowledgement animation",
 test("Blender annotation meshes are excluded by conservative whole-name matching",()=>{
  const source=read("vendor/blend-importer.js"),start=source.indexOf("const ANNOTATION_OBJECT_NAME"),end=source.indexOf("\nexport function createObjects",start);
  assert.ok(start>=0&&end>start,"annotation classifier must be defined before scene construction");
- const helper=source.slice(start,end).replace("export function isLikelyAnnotationObject","function isLikelyAnnotationObject");
+ const helper="const BLEND_OBJECT_TYPES={camera:11};\n"+source.slice(start,end).replace("export function isLikelyAnnotationObject","function isLikelyAnnotationObject");
  const classify=new Function(helper+"\nreturn isLikelyAnnotationObject;")();
  assert.equal(classify({aname:"Text",data:{aname:"Text"}}),true);
  assert.equal(classify({aname:"Text.001",data:{aname:"Text.001"}}),true);
@@ -358,10 +358,10 @@ test("Blender parser advances nested DNA structures by their compiled byte size"
  assert.ok(start>=0&&end>start,"compiled SDNA byte-size helper must exist");
  const helper=source.slice(start,end+2);
  const getSize=new Function(helper+"\nreturn getBlenderStructByteLength;")();
- assert.equal(getSize({MVert:{length:12},CustomDataLayer:{length:24}},"MVert"),12);
- assert.equal(getSize({MVert:{length:12}},"MVert"),12);
+ assert.equal(getSize({MVert:{byteLength:12},CustomDataLayer:{byteLength:24}},"MVert"),12);
+ assert.equal(getSize({MVert:{byteLength:12}},"MVert"),12);
  assert.throws(()=>getSize({},"MissingType"),/BLEND_INVALID_DNA_SIZE/);
- assert.throws(()=>getSize({Broken:{length:0}},"Broken"),/BLEND_INVALID_DNA_SIZE/);
+ assert.throws(()=>getSize({Broken:{byteLength:0}},"Broken"),/BLEND_INVALID_DNA_SIZE/);
  assert.ok(source.includes("const memberByteLength = getBlenderStructByteLength(current_SDNA_template.SDNA, type)"));
  assert.ok(source.includes("memberEnd > data_block_end"));
  assert.ok(source.includes("memberStart + memberByteLength"));
