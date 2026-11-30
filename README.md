@@ -135,3 +135,10 @@ The **Convert to STL** action is placed in the top-right title row of the model 
 ### STL conversion status
 
 The browser-based **Convert to STL** action is marked **BETA** wherever it is offered. Conversion may not work for all models or file formats. It remains a best-effort browser conversion; inspect every exported STL in your slicer before printing.
+
+
+### Blender STL geometry verification
+
+Modern Blender polygon faces are triangulated with projected ear clipping rather than a simple vertex fan, which can create zero-area triangles for concave faces. After Three.js exports the world-transformed binary STL, SPACEMESHER removes only zero-area facets and updates the binary triangle count; non-finite coordinates or malformed STL lengths are rejected. The cleanup operates on exported coordinates (millimetres in the Scaling workflow), not on the original BLEND file.
+
+CI imports the official NASA InSight BLEND fixture in a browser, exports it through Three.js, compares object transforms and bounds with native Blender, and checks binary validity, zero-area facets, bounds and total triangle surface area against native Blender. The native Blender STL is converted from metres to millimetres for this comparison; the accepted surface-area tolerance is 0.5% to allow for different triangulation of non-planar faces.

@@ -310,7 +310,7 @@ test("Blender modern meshes select only canonical position and corner-vertex lay
  assert.throws(()=>find([{name:".corner_edge",data:[{i:0},{i:1},{i:2}]}],[".corner_vert"],3,"loop vertex-index"),/missing its loop vertex-index attribute/);
 });
 test("legacy Blender polygons allocate exactly three indices per triangle",()=>{
- const source=read("vendor/blend-importer.js"),start=source.indexOf("function countLegacyTriangleIndices("),end=source.indexOf("\nexport function createBufferGeometry",start);
+ const source=read("vendor/blend-importer.js"),start=source.indexOf("function countLegacyTriangleIndices("),end=source.indexOf("\nexport function triangulatePolygonIndices",start);
  assert.ok(start>=0&&end>start);
  const count=new Function(source.slice(start,end)+"\nreturn countLegacyTriangleIndices;")();
  assert.equal(count([{totloop:3}]),3);assert.equal(count([{totloop:4}]),6);assert.equal(count([{totloop:5}]),9);
@@ -333,7 +333,7 @@ test("all button-like controls receive a short click acknowledgement animation",
 test("Blender annotation meshes are excluded by conservative whole-name matching",()=>{
  const source=read("vendor/blend-importer.js"),start=source.indexOf("const ANNOTATION_OBJECT_NAME"),end=source.indexOf("\nexport function createObjects",start);
  assert.ok(start>=0&&end>start,"annotation classifier must be defined before scene construction");
- const helper=source.slice(start,end).replace("export function isLikelyAnnotationObject","function isLikelyAnnotationObject");
+ const helper="const BLEND_OBJECT_TYPES={camera:11};\n"+source.slice(start,end).replace("export function isLikelyAnnotationObject","function isLikelyAnnotationObject");
  const classify=new Function(helper+"\nreturn isLikelyAnnotationObject;")();
  assert.equal(classify({aname:"Text",data:{aname:"Text"}}),true);
  assert.equal(classify({aname:"Text.001",data:{aname:"Text.001"}}),true);
@@ -358,11 +358,65 @@ test("Blender parser advances nested DNA structures by their compiled byte size"
  assert.ok(start>=0&&end>start,"compiled SDNA byte-size helper must exist");
  const helper=source.slice(start,end+2);
  const getSize=new Function(helper+"\nreturn getBlenderStructByteLength;")();
- assert.equal(getSize({MVert:{length:12},CustomDataLayer:{length:24}},"MVert"),12);
- assert.equal(getSize({MVert:{length:12}},"MVert"),12);
+ assert.equal(getSize({MVert:{byteLength:12},CustomDataLayer:{byteLength:24}},"MVert"),12);
+ assert.equal(getSize({MVert:{byteLength:12}},"MVert"),12);
  assert.throws(()=>getSize({},"MissingType"),/BLEND_INVALID_DNA_SIZE/);
- assert.throws(()=>getSize({Broken:{length:0}},"Broken"),/BLEND_INVALID_DNA_SIZE/);
+ assert.throws(()=>getSize({Broken:{byteLength:0}},"Broken"),/BLEND_INVALID_DNA_SIZE/);
  assert.ok(source.includes("const memberByteLength = getBlenderStructByteLength(current_SDNA_template.SDNA, type)"));
  assert.ok(source.includes("memberEnd > data_block_end"));
  assert.ok(source.includes("memberStart + memberByteLength"));
+});
+
+
+test("Blender SDNA nested structures use compiled TLEN byte sizes, including ID",()=>{
+ const source=read("vendor/blend-parser.js");
+ assert.ok(source.includes("byteLength: compiledByteLength"));
+ assert.ok(source.includes("const compiled_struct_byte_length = lengths[struct_type_index]"));
+ assert.ok(source.includes("getSDNAStructureConstructor(struct_name, obj, compiled_struct_byte_length)"));
+ const start=source.indexOf("function getBlenderStructByteLength("),end=source.indexOf("\n}",start);
+ assert.ok(start>=0&&end>start);
+ const getSize=new Function(source.slice(start,end+2)+"\nreturn getBlenderStructByteLength;")();
+ assert.equal(getSize({ID:{byteLength:24}},"ID"),24);
+ assert.equal(getSize({MVert:{byteLength:12}},"MVert"),12);
+ assert.throws(()=>getSize({ID:{length:24}},"ID"),/BLEND_INVALID_DNA_SIZE/);
+ assert.throws(()=>getSize({ID:{byteLength:0}},"ID"),/BLEND_INVALID_DNA_SIZE/);
+});
+
+test("modern Blender n-gons use projected ear-clipping rather than a triangle fan",()=>{
+ const source=read("vendor/blend-importer.js");
+ assert.ok(source.includes("function triangulatePolygonIndices"));
+ assert.ok(source.includes("THREE.ShapeUtils.triangulateShape(contour, [])"));
+ assert.ok(source.includes("const faceVertices = Array.from({ length: count }"));
+ assert.ok(!source.includes("for (let corner = 1; corner < count - 1; corner++) triangleIndices.push"));
+});
+
+test("Blender object transforms accept numeric-key vectors and apply parent inverse matrices",()=>{
+ const source=read("vendor/blend-importer.js");
+ assert.ok(source.includes("function safeNumericVector"));
+ assert.ok(source.includes("function safeQuat"));
+ assert.ok(source.includes("const parentInverse = object.parentinv"));
+ assert.ok(source.includes("value(column, row)"));
+ assert.ok(source.includes("obj.matrix.premultiply(parentInverseThree)"));
+});
+
+test("binary STL cleanup removes only zero-area triangles and rewrites the binary count",()=>{
+ const source=read("vendor/stl-utils.js");
+ const utils=new Function("window",source+"\nreturn window.SMA_STL_UTILS;")({});
+ const input=new ArrayBuffer(84+4*50),bytes=new Uint8Array(input),view=new DataView(input);
+ bytes.set(new TextEncoder().encode("SPACEMESHER TEST"),0);
+ view.setUint32(80,4,true);
+ const triangles=[
+  [0,0,0, 1,0,0, 0,1,0],
+  [0,0,0, 1,0,0, 2,0,0],
+  [0,0,1, 1,0,1, 0,1,1],
+  [2,2,2, 2,2,2, 3,3,3]
+ ];
+ triangles.forEach((v,index)=>v.forEach((value,i)=>view.setFloat32(84+index*50+12+i*4,value,true)));
+ const result=utils.removeDegenerateBinaryStlTriangles(input);
+ assert.equal(result.removedCount,2);
+ assert.equal(result.triangleCount,2);
+ assert.equal(result.buffer.byteLength,184);
+ assert.equal(new DataView(result.buffer).getUint32(80,true),2);
+ assert.deepEqual([...new Uint8Array(result.buffer).slice(0,16)],[...bytes.slice(0,16)]);
+ assert.throws(()=>utils.removeDegenerateBinaryStlTriangles(new ArrayBuffer(80)),/84-byte header/);
 });
