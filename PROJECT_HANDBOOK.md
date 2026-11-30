@@ -415,3 +415,8 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - No Cloudflare Worker or production configuration is changed. No third-party model upload is introduced.
 - No claim is made that the live site is fixed until the clean PR is merged and the GitHub Pages deployment for that merge commit succeeds.
 - Rollback: `backup/before-blend-dna-repair-2026-11-30` at `9ff3b0af5d1b6e356ae856ca08a306055bf15457`.
+### Follow-up after the first clean-branch browser run
+- Regression tests and the parser-only NASA fixture test passed. The full Chromium integration also passed and emitted a binary STL with 171,390 triangles, zero degenerate triangles, 8,569,584 bytes and bounds within 0.00011 mm of the browser measurement.
+- Native Blender 5.0.1 emitted 171,394 triangles, including eight zero-area triangles. The browser ear-clipping result therefore has a different triangle count from Blender's tessellator; an exact triangle-count equality check was too strict and did not establish a geometry defect.
+- Replaced the count-equality assertion with a direct binary STL comparison: both files are independently checked for valid lengths and finite coordinates; the browser output must have zero degenerate facets, its bounds must match the browser measurement within 0.01 mm, and its total triangle surface area must match native Blender within 0.1%. The object transform/vertex comparison runs after this geometry check.
+- The updated surface-area and transform checks are pending the next GitHub Actions run. No merge or publication is claimed.
