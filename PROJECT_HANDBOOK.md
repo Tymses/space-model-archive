@@ -433,3 +433,25 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - GitHub Pages build and deployment run `46072701220` completed successfully, including the **Deploy to GitHub Pages** job.
 - The website deployment is confirmed. The exact InSight `.blend` file has not yet been converted end-to-end in a browser, so the fix is not claimed to have visually resolved that specific file. The parser regression test and CI establish the code-level correction only.
 - Documentation follow-up safety branch: `backup/after-blend-parser-offset-fix-2026-11-27`, created from merge commit `5a5426db35d28027098f9656f12a21fea5b6265f`; documentation branch: `docs/blend-parser-offset-fix-verification-2026-11-27`.
+
+
+## Google Search Console HTML-file verification — 8 December 2026
+
+### Pre-flight and scope
+- Inspected current `main` head: `6a2646c5073f1dde63e2ffcf015fdd104cc3a9e3`; checked visible backup/feature branches, recent commits and open PRs (#31 Blender work; #17 diary-access record).
+- Read the current handbook, README, workflow checklist, PR template, SEO regression tests and relevant GitHub Actions workflows. Searched the separate BOGY project diary in the personal Library; its contents concern the project's initial requirements and technical concept, not Search Console setup.
+- User supplied the exact Google Search Console HTML verification file. Its filename is `google0dfcbaf5d8b49424.html`; its 53-byte UTF-8 content is preserved verbatim as `google-site-verification: google0dfcbaf5d8b49424.html`. No token was fabricated or edited.
+- Created safety branch `backup/before-google-html-file-verification-2026-12-08` and implementation branch `fix/google-html-file-verification-2026-12-08` from the inspected main commit.
+
+### Implementation
+- Added `/google0dfcbaf5d8b49424.html` at the repository root, alongside `index.html`, preserving the exact Google-provided filename and content.
+- Added a regression test that checks the verification file's exact content.
+- Added the verification file to the catalogue-validation workflow path filters so changes to it trigger validation.
+- Updated README Search Console instructions to document the HTML-file method, exact root placement, public URL check and Verify step; retained the HTML-tag method as an alternative.
+- No application code, catalogue records, individual model pages or Cloudflare Worker were changed.
+
+### Verification status
+- The PR-head regression test, project-workflow check, catalogue validation, link audit and GitHub Pages deployment are pending.
+- The live public verification URL and Google Search Console ownership check have not yet been confirmed. Google Search Console's **Verify** action still has to be selected by the user after the deployment is live.
+- Rollback reference: `backup/before-google-html-file-verification-2026-12-08` at `6a2646c5073f1dde63e2ffcf015fdd104cc3a9e3`.
+- Implementation branch: `fix/google-html-file-verification-2026-12-08`.
