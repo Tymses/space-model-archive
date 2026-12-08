@@ -578,3 +578,16 @@ This standing policy does not authorize merging when checks fail, the diff is un
 ### Space Radar detail-preview diagnostics — 8 December 2026
 - The detail page uses the model-viewer component directly rather than the Scaling workspace's fetch wrapper. Preserve the Worker response body for non-success upstream statuses and handle model-viewer errors for Space Radar map GLBs by requesting the failed proxy response and displaying its diagnostic text.
 - Bump the app.js cache key to 20261208-spaceradar-glb-validation-2 after this additional viewer change. Regression coverage asserts that the detail viewer has the diagnostic handler.
+
+
+### Merge and deployment verification — 8 December 2026
+- PR #42 was squash-merged into main as 9482f409f2c39d755161ccc52b628017292bc568.
+- PR-head CI passed on bef928ec633ea67c610625f43688f0266d543f25: model workspace tests (48173616230), catalogue validation (48173616133), catalogue link audit (48173616251) and project-workflow enforcement (48173616231). This includes the full Node regression suite and the existing Chromium/native-Blender conversion integration.
+- Post-merge catalogue validation (48173976411) and catalogue link audit (48173976461) passed. GitHub Pages build/deployment (48173974864) completed successfully.
+- Post-merge model-workspace run 48173976319 completed successfully, including the Chromium conversion integration and native Blender comparison.
+- Deployed Cloudflare Worker version 34 (ebf9b6d1-a155-4a09-a086-8c8bc3468ffb) to 100% traffic in deployment 5696b76e-b69b-46da-ada8-2a9872f7f50e. Read-back confirmed the existing D1 VIEW_COUNTER binding and Worker compatibility date/usage model remain unchanged.
+- Worker rollback reference: previous version 33 (32180147-5a54-4947-81e5-b24a060a2e4e), previously serving deployment 6974d8a9-fb4a-4d30-a3e2-50d538a82f2d.
+- Post-merge repository backup: backup/after-spaceradar-glb-validation-2026-12-08 at 9482f409f2c39d755161ccc52b628017292bc568.
+- The Worker deployment and Pages deployment are confirmed from their respective control-plane records. A live request through the published website for each of the 11 external Space Radar assets has not yet been performed; source-side availability and the final visual preview remain to be checked in the browser.
+
+- The documentation verification record is merged only after the repository's exact-text process-attestation check passes.
