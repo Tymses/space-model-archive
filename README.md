@@ -171,3 +171,8 @@ CI imports the official NASA InSight BLEND fixture in Chromium, compares its obj
 ### BLEND deployment cache invalidation
 
 The application, BLEND importer and parser use versioned asset URLs. When a BLEND runtime fix changes one of these files, update the corresponding query-string version in `index.html`, `app.js` and `vendor/blend-importer.js`. This prevents a browser or CDN cache from continuing to serve a previously downloaded runtime module under an unchanged URL.
+
+
+### Space Radar GLB asset validation
+
+Space Radar map assets are fetched through the configured Cloudflare Worker. For binary GLB files, the Worker now downloads the complete response, validates the glTF 2.0 signature, declared byte length and JSON chunk before returning it to the browser. HTML/error pages and truncated or malformed GLB responses are rejected with an explicit diagnostic instead of being passed to Three.js as model data. The 11 indexed Space Radar moon map assets are covered by a regression test. The Worker source in this repository and the separately deployed Cloudflare Worker must be kept in sync; publishing a GitHub Pages change alone does not deploy the Worker.
