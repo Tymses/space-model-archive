@@ -480,3 +480,13 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - No Cloudflare Worker, SEO configuration, Google verification token, catalogue record or moon record is changed by this implementation.
 - Validation and deployment status must be recorded after the new branch CI and merge complete. Browser fixture execution is delegated to GitHub Actions; a green CI result is not a substitute for checking the live website manually.
 - Rollback: `backup/before-isolated-blender-fixes-2026-12-08` at `f898f74430b651147cd175135db13fc8163b00e9`.
+
+
+### Merge and publication follow-up — 8 December 2026
+
+- PR #36, **Isolate Blender SDNA and NASA InSight conversion fixes**, was squash-merged into `main` as `320de60d5dbc488802f07005b24641bd029c438a`. GitHub read-back confirmed that `main` points to this exact commit and PR #36 is closed with `merged=true`.
+- Final PR-head CI on `11f8d6579492478f879187ba994ff05d0716a3cc` passed: Model Workspace run `48162359037` (including Node regression suite, NASA InSight BLEND parsing, Chromium BLEND-to-STL integration, native Blender 5.0.1 comparison and binary STL validation); catalogue validation run `48162359130`; catalogue link audit run `48162359248`; project workflow enforcement run `48162359235`.
+- The Google SEO metadata, `robots.txt`, `sitemap.xml` and exact Google verification file were retained. No moon catalogue records or Cloudflare Worker code were changed.
+- Post-merge GitHub Pages build/deployment run `48163508682` was queued when this record was written. Deployment is not claimed until that run and its deploy job complete successfully.
+- No separate manual live-site browser inspection was performed. CI confirms the automated NASA InSight browser fixture test, not a human visual review of every Blender model.
+- Backup after merge: `backup/after-blender-fixes-merge-2026-12-08` at `320de60d5dbc488802f07005b24641bd029c438a`; documentation follow-up branch: `docs/blender-fixes-merge-record-2026-12-08`.
