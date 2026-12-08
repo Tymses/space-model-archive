@@ -114,6 +114,32 @@ for(const [id,name,category,kind,path,bytes,format] of NASA_FILES){
 
 // Source links must be verified, model-specific pages. Never infer a page URL
 // from a filename or model title: plausible slugs are not proof that a page exists.
+function exactMeshBounds(root) {
+  root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3();
+  const point = new THREE.Vector3();
+  let usedVertices = 0;
+  root.traverse(node => {
+    if (!node.isMesh || !node.geometry?.attributes?.position) return;
+    const geometry = node.geometry;
+    const position = geometry.attributes.position;
+    const index = geometry.index;
+    const start = Math.max(0, Number(geometry.drawRange?.start) || 0);
+    const available = index ? index.count : position.count;
+    const requested = geometry.drawRange?.count;
+    const count = Number.isFinite(requested) ? Math.max(0, Math.min(requested, available - start)) : available - start;
+    for (let offset = start; offset < start + count; offset++) {
+      const vertexIndex = index ? index.getX(offset) : offset;
+      point.fromBufferAttribute(position, vertexIndex).applyMatrix4(node.matrixWorld);
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) continue;
+      bounds.expandByPoint(point);
+      usedVertices++;
+    }
+  });
+  if (!usedVertices || bounds.isEmpty()) throw new Error("Model has no finite triangle geometry.");
+  return bounds;
+}
+
 const NASA_VERIFIED_MODEL_PAGES = new Map([
  ["1999 rq36 asteroid","https://science.nasa.gov/3d-resources/1999-rq36-asteroid/"],
  ["70 meter dish","https://science.nasa.gov/3d-resources/70-meter-dish/"],
@@ -1450,7 +1476,7 @@ restoreRouteFromHash();
      const geo=await new L[format]().loadAsync(url);geo.computeVertexNormals();object=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x91a9bb,metalness:.12,roughness:.58,side:THREE.DoubleSide}));
     }
    if(my!==token){renderer.dispose();return;}
-   object.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(object),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+   object.updateMatrixWorld(true);const box=format==="BLEND"?exactMeshBounds(object):new THREE.Box3().setFromObject(object),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
    if(![size.x,size.y,size.z].every(v=>Number.isFinite(v)&&v>=0)||Math.max(size.x,size.y,size.z)<=0)throw Error("Model has empty or invalid geometry bounds.");
    root=new THREE.Group();root.position.copy(center).multiplyScalar(-1);root.add(object);scene.add(root);
    const unit=(format==="GLB"||format==="GLTF"||format==="BLEND")?"m":"mm";$id("scaling-units").value=unit;
@@ -1490,7 +1516,9 @@ restoreRouteFromHash();
    if(triangleCount>MAX_BROWSER_MODEL_TRIANGLES)throw new Error("This model exceeds the 5-million-triangle browser conversion safety limit.");
    if(!estimatedBytes)throw new Error("The STL output size could not be estimated safely.");
    if(estimatedBytes>MAX_BROWSER_MODEL_BYTES)throw new Error("The estimated STL output exceeds the 75 MB safety limit. Reduce the model complexity before converting.");
-   const exporter=new L.STLExporter(),data=exporter.parse(root,{binary:true});
+   const exporter=new L.STLExporter(),exported=exporter.parse(root,{binary:true});
+   const cleaned=String(originalFormat).toUpperCase()==="BLEND"?window.SMA_STL_UTILS.removeDegenerateBinaryStlTriangles(exported):{removedCount:0};
+   const data=String(originalFormat).toUpperCase()==="BLEND"?cleaned.buffer:exported;
    const outputBytes=data?.byteLength||data?.buffer?.byteLength||0;
    if(!outputBytes)throw new Error("The STL exporter returned an empty file.");
    if(outputBytes>MAX_BROWSER_MODEL_BYTES)throw new Error("The converted STL exceeds the 75 MB safety limit.");
@@ -1514,7 +1542,7 @@ restoreRouteFromHash();
    $id("scaling-format").textContent="STL · CONVERTED";
    $id("scaling-archive-meta").textContent="STL · converted from "+originalFormat;
    $id("scaling-download-link").textContent="Download converted STL ↧";
-   setLookupStatus("Converted "+originalFormat+" to STL locally. The STL is now loaded in the normal preview and scaling workspace; check the measured size and file unit before printing.");
+   setLookupStatus("Converted "+originalFormat+" to STL locally. "+(cleaned.removedCount?"Removed "+cleaned.removedCount+" zero-area triangle(s). ":"")+"The STL is now loaded in the normal preview and scaling workspace; check the measured size and file unit before printing.");
   }catch(error){
    if(button){button.disabled=false;button.textContent="Retry STL conversion";}
    setLookupStatus("STL conversion failed: "+(error?.message||error),true);
