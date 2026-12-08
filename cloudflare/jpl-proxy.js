@@ -148,7 +148,7 @@ async function fetchApprovedAsset(value, request) {
     }
     const declaredSize = Number(response.headers.get("Content-Length"));
     if (Number.isFinite(declaredSize) && declaredSize > MAX_ASSET_BYTES) throw new Error("Model exceeds the 75 MB proxy limit.");
-    if (!response.ok) return new Response(null, { status: response.status });
+    if (!response.ok) return new Response("Asset source returned HTTP " + response.status + " from " + current.hostname + ".", { status: response.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     if (!response.body) throw new Error("The model source returned no response body.");
 
     let body = response.body;
