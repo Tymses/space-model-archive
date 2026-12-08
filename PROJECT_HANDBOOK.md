@@ -573,3 +573,8 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Automated regression tests and repository CI must pass before merge. The live external Space Radar responses have not been independently validated in this source-only review.
 - The Cloudflare Worker must be deployed separately after the repository merge while preserving its existing D1 VIEW_COUNTER binding and Worker settings. GitHub Pages deployment alone does not publish this Worker change.
 - A manual live preview check of the 11 moon assets remains required after Worker deployment and Pages publication.
+
+
+### Space Radar detail-preview diagnostics — 8 December 2026
+- The detail page uses the model-viewer component directly rather than the Scaling workspace's fetch wrapper. Preserve the Worker response body for non-success upstream statuses and handle model-viewer errors for Space Radar map GLBs by requesting the failed proxy response and displaying its diagnostic text.
+- Bump the app.js cache key to 20261208-spaceradar-glb-validation-2 after this additional viewer change. Regression coverage asserts that the detail viewer has the diagnostic handler.
