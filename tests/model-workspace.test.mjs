@@ -479,3 +479,56 @@ test("3D Asteroid moon records resolve through their verified individual source 
     "the source catalogue's J4-Amalthea page is the Callisto page"
   );
 });
+
+
+test("Space Radar map moon assets are GLB files and the Worker validates the binary container", () => {
+  const index = JSON.parse(read("data/spaceradar-model-index.json"));
+  const moons = index.files.filter(item => item.source === "Space Radar map assets" && item.category === "moons");
+  assert.equal(moons.length, 11);
+  assert.ok(moons.every(item => item.format === "GLB" && /^https:\/\/www\.spaceradar\.ai\/models\/.*\.glb$/i.test(item.file)));
+
+  const worker = read("cloudflare/jpl-proxy.js");
+  const start = worker.indexOf("function validateGlbBuffer(");
+  const end = worker.indexOf("\nfunction limitedBody", start);
+  assert.ok(start >= 0 && end > start, "Worker GLB validator must be defined before the asset proxy");
+  const validate = new Function(worker.slice(start, end) + "\nreturn validateGlbBuffer;")();
+
+  const json = new TextEncoder().encode(JSON.stringify({ asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: [] }] }));
+  const paddedLength = Math.ceil(json.length / 4) * 4;
+  const totalLength = 20 + paddedLength;
+  const valid = new Uint8Array(totalLength);
+  const view = new DataView(valid.buffer);
+  valid.set([0x67, 0x6c, 0x54, 0x46], 0);
+  view.setUint32(4, 2, true);
+  view.setUint32(8, totalLength, true);
+  view.setUint32(12, paddedLength, true);
+  view.setUint32(16, 0x4e4f534a, true);
+  valid.set(json, 20);
+  valid.fill(0x20, 20 + json.length);
+  assert.deepEqual(validate(valid), { byteLength: totalLength, version: 2, jsonLength: paddedLength });
+
+  const html = new TextEncoder().encode("<html>blocked</html>");
+  assert.throws(() => validate(html), /GLB_INVALID_MAGIC/);
+  assert.throws(() => validate(valid.subarray(0, 12)), /GLB_INVALID_HEADER/);
+  const badLength = valid.slice();
+  new DataView(badLength.buffer).setUint32(8, totalLength + 4, true);
+  assert.throws(() => validate(badLength), /GLB_LENGTH_MISMATCH/);
+  const badVersion = valid.slice();
+  new DataView(badVersion.buffer).setUint32(4, 1, true);
+  assert.throws(() => validate(badVersion), /GLB_UNSUPPORTED_VERSION/);
+  const badJson = valid.slice();
+  badJson.fill(0x20, 20);
+  assert.throws(() => validate(badJson), /GLB_INVALID_JSON/);
+
+  const proxy = worker.slice(worker.indexOf("async function fetchApprovedAsset("), worker.indexOf("\nasync function fetchCatalogueHtml"));
+  assert.match(proxy, /const isGlb = assetExtension\(current\.toString\(\)\) === "glb"/);
+  assert.match(proxy, /if \(range && !isGlb\) upstreamHeaders\.Range = range/);
+  assert.match(proxy, /validateGlbBuffer\(bytes\)/);
+  assert.match(proxy, /status: 502/);
+  assert.match(proxy, /2026-12-08-glb-validation-1/);
+});
+
+test("remote preview errors preserve the Cloudflare proxy's GLB validation diagnostic", () => {
+  const app = read("app.js");
+  assert.match(app, /const detail=\(await response\.text\(\)\.catch/);
+});
