@@ -519,7 +519,7 @@ function remoteCatalogueRecord(model) {
   const suppliedPage=String(model.sourcePageUrl||model.sourceUrl||"").trim();
   const suppliedSlug=suppliedPage.match(/^https:\/\/(?:www\.)?3d-asteroids\.space\/moons\/([^/?#]+)\/?$/i)?.[1]||"";
   const suppliedPageIsSpecific=!!suppliedSlug&&!suppliedSlug.endsWith("-");
-  const moonName=String(model.name||"").replace(/^[A-Z]\\d+\\s*/i,"").trim();
+  const moonName=String(model.name||"").replace(/^[A-Z]\d+\s*/i,"").trim();
   const moonSlug=MOON_PAGE_SLUGS[model.name]||MOON_PAGE_SLUGS[moonName];
   // The index already stores verified object pages. Prefer that source-backed
   // URL; use the slug map only for incomplete legacy entries (e.g. Phoebe).
