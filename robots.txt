@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tymses.github.io/space-model-archive/sitemap.xml

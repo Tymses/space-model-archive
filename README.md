@@ -36,6 +36,24 @@ A minimal, source-linked archive for discovering space-related 3D models and pre
 - Automatic Scaling research: derives an object query from the uploaded model name/filename, checks curated scientific dimensions and JPL SBDB, then searches a public web index when those sources do not provide usable axes. It ranks source candidates, reports evidence quality and shows alternatives when evidence is ambiguous.
 - Fit checks test all six axis-aligned 90° orientations.
 
+## Homepage discoverability (Google)
+
+The public homepage is hosted at [https://tymses.github.io/space-model-archive/](https://tymses.github.io/space-model-archive/). Its page title, meta description, canonical URL, index/follow directive and Open Graph/Twitter metadata are defined in the `<head>` of `index.html`.
+
+The root-level `robots.txt` permits public crawlers and points to `sitemap.xml`. The sitemap intentionally lists **only the homepage** at this stage; individual model URLs and collection routes are outside the current homepage-only SEO scope. Do not add hash fragments as separate sitemap URLs.
+
+### Google Search Console setup
+
+A Google account is required to use Search Console. After signing in:
+
+1. Open [Google Search Console](https://search.google.com/search-console/) and add a **URL-prefix** property for `https://tymses.github.io/space-model-archive/`.
+2. Choose **HTML tag** as the ownership-verification method and copy the exact `<meta name="google-site-verification" ...>` tag generated for that property.
+3. Add that exact tag inside the `<head>` of `index.html`, commit and publish the change, then return to Search Console and select **Verify**. Do not use a placeholder or invent a verification token.
+4. After verification, open **Sitemaps**, submit `https://tymses.github.io/space-model-archive/sitemap.xml`, and check the reported status.
+5. Use **URL Inspection** for the homepage and request indexing if Google reports that it is available to index.
+
+Search Console verification, sitemap submission and indexing are separate steps. Google may take time to crawl and index a new or updated site; these settings do not guarantee a particular ranking or immediate appearance in search results.
+
 ## Remote model delivery
 
 The Cloudflare Worker in `cloudflare/jpl-proxy.js` now supports a restricted `action=resolve` endpoint for individual 3D Asteroid Catalogue object pages. It extracts linked mesh files, validates the source host and extension, follows only allowlisted redirects and probes each candidate with a byte-range request. Selected files are then fetched through the existing `action=asset` endpoint; files are not mirrored into the GitHub repository. The asset allowlist includes Space Radar, NASA raw GitHub files, JPL radar OBJ files and 3D Asteroid Catalogue assets. The Worker must be redeployed manually in Cloudflare after changes to this repository; a GitHub Pages deployment alone does not update the Worker.
