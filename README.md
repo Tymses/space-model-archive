@@ -157,6 +157,10 @@ The **Convert to STL** action is placed in the top-right title row of the model 
 The browser-based **Convert to STL** action is marked **BETA** wherever it is offered. Conversion may not work for all models or file formats. It remains a best-effort browser conversion; inspect every exported STL in your slicer before printing.
 
 
+### Blender bounds and Three.js scope
+
+The BLEND scaling path passes the workspace's locally imported Three.js namespace into the exact-mesh-bounds helper. That helper is defined outside the workspace closure and must not rely on a global `THREE` variable; Three.js is loaded as an ES module and intentionally remains local to the workspace.
+
 ### Blender conversion verification
 
 Modern Blender n-gons are triangulated using projected ear clipping rather than a simple vertex fan. The browser conversion path preserves Blender transforms, uses compiled SDNA structure sizes, and removes only zero-area facets from Blender-generated binary STL exports. Non-finite coordinates and malformed binary STL lengths are rejected.
