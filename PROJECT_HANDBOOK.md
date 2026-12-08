@@ -480,3 +480,23 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - No Cloudflare Worker, SEO configuration, Google verification token, catalogue record or moon record is changed by this implementation.
 - Validation and deployment status must be recorded after the new branch CI and merge complete. Browser fixture execution is delegated to GitHub Actions; a green CI result is not a substitute for checking the live website manually.
 - Rollback: `backup/before-isolated-blender-fixes-2026-12-08` at `f898f74430b651147cd175135db13fc8163b00e9`.
+
+
+## BLEND exact-bounds Three.js scope fix — 8 December 2026
+
+### Diagnosis
+- Inspected `main` at `320de60d5dbc488802f07005b24641bd029c438a`, the current Blender importer/parser, the Scaling workspace, model-workspace tests, validation workflow, README and the available BOGY project diary.
+- The reported `THREE is not defined` was caused by the top-level `exactMeshBounds(root)` helper in `app.js` (previously around line 117). It referenced `THREE.Box3` and `THREE.Vector3` even though Three.js is imported into a local variable inside the `initScalingWorkspace` closure. The BLEND path called this helper without passing that local namespace.
+- This is a JavaScript scope error in BLEND bounds calculation, not a malformed BLEND binary and not a missing global script. The importer already imports Three.js as an ES module.
+
+### Implementation
+- Changed the helper signature to `exactMeshBounds(root, THREE)`.
+- Changed the BLEND call site to pass the workspace-local `THREE` namespace. No global Three.js variable or duplicate script was added.
+- Added a regression test that verifies the helper receives the local namespace and does not rely on `window.THREE` or `globalThis.THREE`.
+- Updated README conversion documentation. No parser, catalogue, Cloudflare Worker, SEO or model data was changed.
+
+### Verification status
+- Safety branch: `backup/before-three-scope-fix-2026-12-08`, created from `320de60d5dbc488802f07005b24641bd029c438a`.
+- Implementation branch: `fix/blend-three-scope-2026-12-08`.
+- Regression tests and repository CI are pending the implementation pull request. Do not claim the live BLEND import is fixed until CI passes and the deployed site is checked.
+- The separate BOGY project diary was located and relevant contents were reviewed; it was not edited or synchronized.
