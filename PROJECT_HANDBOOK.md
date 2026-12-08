@@ -589,3 +589,5 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Worker rollback reference: previous version 33 (32180147-5a54-4947-81e5-b24a060a2e4e), previously serving deployment 6974d8a9-fb4a-4d30-a3e2-50d538a82f2d.
 - Post-merge repository backup: backup/after-spaceradar-glb-validation-2026-12-08 at 9482f409f2c39d755161ccc52b628017292bc568.
 - The Worker deployment and Pages deployment are confirmed from their respective control-plane records. A live request through the published website for each of the 11 external Space Radar assets has not yet been performed; source-side availability and the final visual preview remain to be checked in the browser.
+
+- The documentation verification record is merged only after the repository's exact-text process-attestation check passes.
