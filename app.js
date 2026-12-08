@@ -114,7 +114,7 @@ for(const [id,name,category,kind,path,bytes,format] of NASA_FILES){
 
 // Source links must be verified, model-specific pages. Never infer a page URL
 // from a filename or model title: plausible slugs are not proof that a page exists.
-function exactMeshBounds(root) {
+function exactMeshBounds(root, THREE) {
   root.updateMatrixWorld(true);
   const bounds = new THREE.Box3();
   const point = new THREE.Vector3();
@@ -1476,7 +1476,7 @@ restoreRouteFromHash();
      const geo=await new L[format]().loadAsync(url);geo.computeVertexNormals();object=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x91a9bb,metalness:.12,roughness:.58,side:THREE.DoubleSide}));
     }
    if(my!==token){renderer.dispose();return;}
-   object.updateMatrixWorld(true);const box=format==="BLEND"?exactMeshBounds(object):new THREE.Box3().setFromObject(object),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+   object.updateMatrixWorld(true);const box=format==="BLEND"?exactMeshBounds(object,THREE):new THREE.Box3().setFromObject(object),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
    if(![size.x,size.y,size.z].every(v=>Number.isFinite(v)&&v>=0)||Math.max(size.x,size.y,size.z)<=0)throw Error("Model has empty or invalid geometry bounds.");
    root=new THREE.Group();root.position.copy(center).multiplyScalar(-1);root.add(object);scene.add(root);
    const unit=(format==="GLB"||format==="GLTF"||format==="BLEND")?"m":"mm";$id("scaling-units").value=unit;
