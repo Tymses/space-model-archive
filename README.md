@@ -47,10 +47,12 @@ The root-level `robots.txt` permits public crawlers and points to `sitemap.xml`.
 A Google account is required to use Search Console. After signing in:
 
 1. Open [Google Search Console](https://search.google.com/search-console/) and add a **URL-prefix** property for `https://tymses.github.io/space-model-archive/`.
-2. Choose **HTML tag** as the ownership-verification method and copy the exact `<meta name="google-site-verification" ...>` tag generated for that property.
-3. Add that exact tag inside the `<head>` of `index.html`, commit and publish the change, then return to Search Console and select **Verify**. Do not use a placeholder or invent a verification token.
-4. After verification, open **Sitemaps**, submit `https://tymses.github.io/space-model-archive/sitemap.xml`, and check the reported status.
-5. Use **URL Inspection** for the homepage and request indexing if Google reports that it is available to index.
+2. Choose **HTML file** as the ownership-verification method and download the exact file Google provides.
+3. Upload that file unchanged to the website root (next to `index.html`). Its public URL must be `https://tymses.github.io/space-model-archive/<Google-filename>.html`; do not rename it or edit its contents.
+4. Open that public URL and confirm that it displays the verification text Google supplied. Then return to Search Console and select **Verify**.
+5. Alternatively, choose **HTML tag** and add the exact generated `<meta name="google-site-verification" ...>` tag inside the `<head>` of `index.html`. Never use a placeholder or invent a token.
+6. After verification, open **Sitemaps**, submit `https://tymses.github.io/space-model-archive/sitemap.xml`, and check the reported status.
+7. Use **URL Inspection** for the homepage and request indexing if Google reports that it is available to index.
 
 Search Console verification, sitemap submission and indexing are separate steps. Google may take time to crawl and index a new or updated site; these settings do not guarantee a particular ranking or immediate appearance in search results.
 
