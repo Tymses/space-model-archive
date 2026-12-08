@@ -964,14 +964,14 @@ restoreRouteFromHash();
   if(sourceHost==="www.spaceradar.ai"||sourceHost==="models.spaceradar.ai"||sourceHost==="3d-asteroids.space"||sourceHost==="www.3d-asteroids.space"){
    if(!proxyUrl)throw new Error("Space Radar assets require the configured Cloudflare CORS proxy.");
    const response=await fetch(proxyAssetUrl(sourceUrl),{headers:{Accept:accept}});
-   if(!response.ok)throw new Error("Cloudflare asset proxy returned HTTP "+response.status+".");
+   if(!response.ok){const detail=(await response.text().catch(()=>"" )).trim();throw new Error("Cloudflare asset proxy returned HTTP "+response.status+(detail?": "+detail:"."));}
    return {response,viaProxy:true};
   }
   let directError;
   try{const response=await fetch(sourceUrl,{headers:{Accept:accept}});if(!response.ok)throw new Error("HTTP "+response.status);return {response,viaProxy:false};}catch(error){directError=error;}
   if(!proxyUrl)throw new Error("Direct model download failed ("+(directError?.message||"network/CORS error")+") and no Cloudflare asset proxy is configured.");
   const response=await fetch(proxyAssetUrl(sourceUrl),{headers:{Accept:accept}});
-  if(!response.ok)throw new Error("Direct model download failed; proxy fallback returned HTTP "+response.status+".");
+  if(!response.ok){const detail=(await response.text().catch(()=>"" )).trim();throw new Error("Direct model download failed; proxy fallback returned HTTP "+response.status+(detail?": "+detail:"."));}
   return {response,viaProxy:true};
  }
  async function fetchRemoteAsset(sourceUrl){
