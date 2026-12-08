@@ -76,6 +76,45 @@ function validateAssetUrl(value) {
   if (!MODEL_TYPES.has(assetExtension(url))) throw new Error("The URL is not an approved model resource.");
   return url;
 }
+function validateGlbBuffer(value) {
+  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+  if (bytes.byteLength < 20) throw new Error("GLB_INVALID_HEADER: The source response is too short to contain a GLB header and JSON chunk.");
+  if (bytes[0] !== 0x67 || bytes[1] !== 0x6c || bytes[2] !== 0x54 || bytes[3] !== 0x46) {
+    throw new Error("GLB_INVALID_MAGIC: The source did not return a binary glTF file (expected the glTF signature).");
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const version = view.getUint32(4, true);
+  if (version !== 2) throw new Error("GLB_UNSUPPORTED_VERSION: Only binary glTF 2.0 files are supported.");
+  const declaredLength = view.getUint32(8, true);
+  if (declaredLength !== bytes.byteLength) {
+    throw new Error("GLB_LENGTH_MISMATCH: The GLB header declares " + declaredLength + " bytes, but the proxy received " + bytes.byteLength + ".");
+  }
+  const jsonLength = view.getUint32(12, true);
+  const jsonType = view.getUint32(16, true);
+  if (jsonType !== 0x4e4f534a || jsonLength < 2 || jsonLength % 4 !== 0 || 20 + jsonLength > bytes.byteLength) {
+    throw new Error("GLB_INVALID_JSON_CHUNK: The GLB JSON chunk header or length is invalid.");
+  }
+  let document;
+  try {
+    const jsonText = new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength)).replace(/[\u0000\u0020]+$/g, "");
+    document = JSON.parse(jsonText);
+  } catch {
+    throw new Error("GLB_INVALID_JSON: The GLB JSON chunk is not valid JSON.");
+  }
+  if (!document?.asset || !/^2(?:\.|$)/.test(String(document.asset.version || ""))) {
+    throw new Error("GLB_INVALID_ASSET_VERSION: The GLB JSON does not declare glTF asset version 2.0.");
+  }
+  let offset = 20 + jsonLength;
+  while (offset < bytes.byteLength) {
+    if (offset + 8 > bytes.byteLength) throw new Error("GLB_TRUNCATED_CHUNK: A GLB chunk header is incomplete.");
+    const chunkLength = view.getUint32(offset, true);
+    if (chunkLength % 4 !== 0 || offset + 8 + chunkLength > bytes.byteLength) {
+      throw new Error("GLB_INVALID_CHUNK_LENGTH: A GLB chunk extends beyond the declared file length.");
+    }
+    offset += 8 + chunkLength;
+  }
+  return { byteLength: bytes.byteLength, version, jsonLength };
+}
 function limitedBody(body) {
   let bytes = 0;
   const limiter = new TransformStream({
@@ -93,11 +132,14 @@ function limitedBody(body) {
 async function fetchApprovedAsset(value, request) {
   let current = validateAssetUrl(value);
   for (let hop = 0; hop <= 3; hop++) {
+    const isGlb = assetExtension(current.toString()) === "glb";
     const upstreamHeaders = { "Accept": request.headers.get("Accept") || "*/*", "User-Agent": "Mozilla/5.0 (compatible; SPACEMESHER-AssetProxy/1.0)", "Referer": current.origin + "/", "Origin": current.origin };
+    // GLB validation requires the complete file. Do not forward byte ranges for
+    // these small map assets; a partial response cannot be checked safely.
     const range = request.headers.get("Range");
-    if (range) upstreamHeaders.Range = range;
+    if (range && !isGlb) upstreamHeaders.Range = range;
     let response = await fetch(current.toString(), { method: "GET", headers: upstreamHeaders, redirect: "manual", cf: { cacheTtl: 3600 } });
-    if (response.status === 403 && range) { try { await response.body?.cancel(); } catch {} delete upstreamHeaders.Range; response = await fetch(current.toString(), { method: "GET", headers: upstreamHeaders, redirect: "manual", cf: { cacheTtl: 3600 } }); }
+    if (response.status === 403 && range && !isGlb) { try { await response.body?.cancel(); } catch {} delete upstreamHeaders.Range; response = await fetch(current.toString(), { method: "GET", headers: upstreamHeaders, redirect: "manual", cf: { cacheTtl: 3600 } }); }
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("Location");
       if (!location || hop === 3) throw new Error("The model source returned too many redirects.");
@@ -106,20 +148,51 @@ async function fetchApprovedAsset(value, request) {
     }
     const declaredSize = Number(response.headers.get("Content-Length"));
     if (Number.isFinite(declaredSize) && declaredSize > MAX_ASSET_BYTES) throw new Error("Model exceeds the 75 MB proxy limit.");
-    if (!response.ok) return new Response(null, { status: response.status });
+    if (!response.ok) return new Response("Asset source returned HTTP " + response.status + " from " + current.hostname + ".", { status: response.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     if (!response.body) throw new Error("The model source returned no response body.");
+
+    let body = response.body;
+    let actualSize = null;
+    if (isGlb) {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.byteLength > MAX_ASSET_BYTES) throw new Error("Model exceeds the 75 MB proxy limit.");
+      try {
+        validateGlbBuffer(bytes);
+      } catch (error) {
+        return new Response(String(error.message || "The source did not return a valid GLB file."), {
+          status: 502,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-SMA-Asset-Validation": "failed"
+          }
+        });
+      }
+      body = bytes;
+      actualSize = bytes.byteLength;
+    }
+
     const headers = new Headers();
-    for (const name of ["Content-Type","Content-Length","Content-Range","Accept-Ranges","ETag","Last-Modified"]) {
+    for (const name of ["Content-Type","ETag","Last-Modified"]) {
       const value = response.headers.get(name);
       if (value) headers.set(name, value);
     }
-    // Do not trust a source server to label a model correctly (several return
-    // application/octet-stream or text/html for binary downloads).
+    if (isGlb) {
+      headers.set("Content-Length", String(actualSize));
+      headers.delete("Content-Range");
+      headers.delete("Accept-Ranges");
+    } else {
+      for (const name of ["Content-Length","Content-Range","Accept-Ranges"]) {
+        const value = response.headers.get(name);
+        if (value) headers.set(name, value);
+      }
+    }
+    // Never pass a successful HTML/error page through as a model binary.
     headers.set("Content-Type", MODEL_TYPES.get(assetExtension(current)) || "application/octet-stream");
     headers.set("Cache-Control", "public, max-age=3600");
     headers.set("X-Content-Type-Options", "nosniff");
-    headers.set("X-SMA-Asset-Proxy", "2026-11-25-remote-resolver");
-    return new Response(limitedBody(response.body), { status: response.status, headers });
+    headers.set("X-SMA-Asset-Proxy", "2026-12-08-glb-validation-1");
+    return new Response(isGlb ? body : limitedBody(body), { status: isGlb ? 200 : response.status, headers });
   }
   throw new Error("Unable to retrieve model asset.");
 }

@@ -547,3 +547,34 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Safety branch: `backup/before-moon-resolver-fix-2026-12-08` at `297bdc2006c565e48739f3d89fa639374c54b06a`.
 - Automated checks and publication are pending PR validation. A green static regression test does not prove that every external source page currently offers a downloadable mesh or that every moon has a shape model.
 - The 3D Asteroid Catalogue currently documents 37 moons, but availability varies by object; at least one entry (Callisto) explicitly has no shape model.
+
+
+## Space Radar map GLB validation — 8 December 2026
+
+### Diagnosis
+- Inspected main at 0501e13182312c96a20dcb98210e3f8165040130, the complete Space Radar Worker asset-fetch path, the browser's remote-fetch wrapper, the Space Radar model index, the model-workspace regression suite, README and current open branches/PRs.
+- The Space Radar map index contains 11 moon assets (Atlas, Calypso, Daphnis, Epimetheus, Helene, Hyperion, Janus, Pan, Pandora, Prometheus and Telesto). All 11 are direct .glb URLs on www.spaceradar.ai.
+- The browser routes these requests through the configured Cloudflare Worker. The Worker previously returned any successful upstream body as a GLB based only on the URL extension and HTTP status. It replaced the response Content-Type but did not inspect the binary payload. Therefore a 200 HTML challenge/error page, empty body or truncated response could reach Three.js and surface as Malformed buffer data: -1.
+- The Worker is deployed separately from GitHub Pages. Updating cloudflare/jpl-proxy.js in GitHub does not publish the running Worker.
+
+### Implementation
+- Add a GLB 2.0 validator for magic bytes, version, declared file length, JSON chunk type/length, parseable JSON and chunk boundaries.
+- For GLB requests, do not forward Range headers: validation requires the complete binary file. Enforce the existing 75 MB cap against the received bytes and return the actual received Content-Length.
+- Reject invalid GLB payloads with HTTP 502, a diagnostic response body and X-SMA-Asset-Validation: failed; retain the existing streaming size guard for non-GLB assets.
+- Preserve the Worker diagnostic text in the browser's remote-preview error message.
+- Add regression coverage for all 11 indexed Space Radar moon assets, a valid synthetic GLB, HTML/error content, truncated data, mismatched declared length, unsupported GLB version and malformed JSON.
+- Bump the application script cache key in index.html. Update README and this handbook in the same branch.
+- The separate BOGY Library diary was located and searched for the source-data/conversion principles; it remains a historical record and is not modified.
+
+### Verification and deployment
+- Pre-change main: 0501e13182312c96a20dcb98210e3f8165040130.
+- Backup branch: backup/before-spaceradar-glb-validation-2026-12-08 at that exact commit.
+- Implementation branch: fix/spaceradar-glb-validation-2026-12-08.
+- Automated regression tests and repository CI must pass before merge. The live external Space Radar responses have not been independently validated in this source-only review.
+- The Cloudflare Worker must be deployed separately after the repository merge while preserving its existing D1 VIEW_COUNTER binding and Worker settings. GitHub Pages deployment alone does not publish this Worker change.
+- A manual live preview check of the 11 moon assets remains required after Worker deployment and Pages publication.
+
+
+### Space Radar detail-preview diagnostics — 8 December 2026
+- The detail page uses the model-viewer component directly rather than the Scaling workspace's fetch wrapper. Preserve the Worker response body for non-success upstream statuses and handle model-viewer errors for Space Radar map GLBs by requesting the failed proxy response and displaying its diagnostic text.
+- Bump the app.js cache key to 20261208-spaceradar-glb-validation-2 after this additional viewer change. Regression coverage asserts that the detail viewer has the diagnostic handler.
