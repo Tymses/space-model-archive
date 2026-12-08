@@ -420,3 +420,15 @@ test("binary STL cleanup removes only zero-area triangles and rewrites the binar
  assert.deepEqual([...new Uint8Array(result.buffer).slice(0,16)],[...bytes.slice(0,16)]);
  assert.throws(()=>utils.removeDegenerateBinaryStlTriangles(new ArrayBuffer(80)),/84-byte header/);
 });
+
+test("BLEND exact bounds use the Three.js instance owned by the scaling workspace",()=>{
+ const app=read("app.js");
+ assert.match(app,/function exactMeshBounds\(root, THREE\)/);
+ assert.match(app,/format==="BLEND"\?exactMeshBounds\(object,THREE\):new THREE\.Box3\(\)\.setFromObject\(object\)/);
+ const start=app.indexOf("function exactMeshBounds("),end=app.indexOf("\n}\n",start)+2;
+ assert.ok(start>=0&&end>start);
+ const helper=app.slice(start,end);
+ assert.match(helper,/new THREE\.Box3\(\)/);
+ assert.match(helper,/new THREE\.Vector3\(\)/);
+ assert.doesNotMatch(helper,/window\.THREE|globalThis\.THREE/);
+});
