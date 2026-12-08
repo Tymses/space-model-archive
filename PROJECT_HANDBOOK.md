@@ -536,6 +536,8 @@ This standing policy does not authorize merging when checks fail, the diff is un
 
 ### Implementation
 - Prefer a supplied, specific moon detail URL from `sourceUrl`/`sourcePageUrl` over reconstructing it from a slug map.
+- Correct the moon designation normalizer so a prefixed name such as `J1 Io` resolves to the `Io` slug.
+- Bump the `index.html` app-script cache key to `20261208-moon-resolver-fix-1`; the importer and parser URLs remain unchanged.
 - Retain the slug map only as a fallback for incomplete legacy source URLs such as Phoebe.
 - Correct the Callisto fallback slug to the catalogue's canonical `J4-Amalthea` page.
 - Add a regression test covering all 37 moon records, ensuring each is a remote candidate and that no listing page is treated as a mesh file.
