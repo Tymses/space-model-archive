@@ -41,3 +41,8 @@ test("sitemap is valid XML structure and contains only the canonical homepage", 
   assert.match(sitemap, /<lastmod>2026-12-08<\/lastmod>/);
   assert.match(sitemap, /<\/urlset>\s*$/);
 });
+
+
+test("Google Search Console verification file preserves the exact uploaded token", () => {
+  assert.equal(read("google0dfcbaf5d8b49424.html"), "google-site-verification: google0dfcbaf5d8b49424.html");
+});
