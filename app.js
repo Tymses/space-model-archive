@@ -501,7 +501,7 @@ document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","SELECT","TEXT
 
 // Remote model files are resolved per object and are never stored in a session cache.
 const MOON_PAGE_SLUGS = {
- "Moon":"E1-Moon","Io":"J1-Io","Europa":"J2-Europa","Ganymede":"J3-Ganymede","Callisto":"J4-Callisto","Amalthea":"J5-Amalthea","Thebe":"J14-Thebe",
+ "Moon":"E1-Moon","Io":"J1-Io","Europa":"J2-Europa","Ganymede":"J3-Ganymede","Callisto":"J4-Amalthea","Amalthea":"J5-Amalthea","Thebe":"J14-Thebe",
  "Phobos":"M1-Phobos","Deimos":"M2-Deimos","Triton":"N1-Triton","Larissa":"N7-Larissa","Proteus":"N8-Proteus","Charon":"P1-Charon",
  "Mimas":"S1-Mimas","Enceladus":"S2-Enceladus","Tethys":"S3-Tethys","Dione":"S4-Dione","Rhea":"S5-Rhea","Titan":"S6-Titan","Hyperion":"S7-Hyperion","Iapetus":"S8-Iapetus","Phoebe":"S9-Phoebe","Janus":"S10-Janus","Epimetheus":"S11-Epimetheus","Helene":"S12-Helene","Telesto":"S13-Telesto","Calypso":"S14-Calypso","Atlas":"S15-Atlas","Prometheus":"S16-Prometheus","Pandora":"S17-Pandora","Pan":"S18-Pan","Daphnis":"S35-Daphnis",
  "Ariel":"U1-Ariel","Umbriel":"U2-Umbriel","Titania":"U3-Titania","Oberon":"U4-Oberon","Miranda":"U5-Miranda"
@@ -515,7 +515,17 @@ function workerAssetUrl(sourceUrl) { return workerActionUrl("asset",sourceUrl); 
 function remoteCatalogueRecord(model) {
  if(model.source!=="3D Asteroid Catalogue"||!model.file)return;
  let page=model.file;
- if(model.category==="moons"){const moonName=String(model.name||"").replace(/^[A-Z]\\d+\\s*/i,"").trim();const moonSlug=MOON_PAGE_SLUGS[model.name]||MOON_PAGE_SLUGS[moonName];if(moonSlug)page="https://3d-asteroids.space/moons/"+moonSlug;}
+ if(model.category==="moons"){
+  const suppliedPage=String(model.sourcePageUrl||model.sourceUrl||"").trim();
+  const suppliedSlug=suppliedPage.match(/^https:\/\/(?:www\.)?3d-asteroids\.space\/moons\/([^/?#]+)\/?$/i)?.[1]||"";
+  const suppliedPageIsSpecific=!!suppliedSlug&&!suppliedSlug.endsWith("-");
+  const moonName=String(model.name||"").replace(/^[A-Z]\\d+\\s*/i,"").trim();
+  const moonSlug=MOON_PAGE_SLUGS[model.name]||MOON_PAGE_SLUGS[moonName];
+  // The index already stores verified object pages. Prefer that source-backed
+  // URL; use the slug map only for incomplete legacy entries (e.g. Phoebe).
+  if(suppliedPageIsSpecific)page=suppliedPage;
+  else if(moonSlug)page="https://3d-asteroids.space/moons/"+moonSlug;
+ }
  try {
   const u=new URL(page);
   const parts=u.pathname.split("/").filter(Boolean);
