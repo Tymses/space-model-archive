@@ -6,10 +6,14 @@ on:
       - "data/**"
       - "app.js"
       - "index.html"
+      - "robots.txt"
+      - "sitemap.xml"
+      - "tests/seo.test.mjs"
       - "styles.css"
       - "vendor/blend-importer.js"
       - "vendor/blend-parser.js"
       - "tests/model-workspace.test.mjs"
+      - "tests/seo.test.mjs"
       - "tools/catalogue/**"
       - "tools/dimensions/**"
       - ".github/workflows/validate-catalogue.yml"
@@ -44,6 +48,8 @@ jobs:
           node-version: "20"
       - name: Run model workspace regression tests
         run: node --test tests/model-workspace.test.mjs
+      - name: Run homepage SEO regression tests
+        run: node --test tests/seo.test.mjs
       - name: Validate JSON and catalogue records
         run: python tools/catalogue/validate_data.py
       - name: Run catalogue audit tests
