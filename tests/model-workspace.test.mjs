@@ -425,9 +425,9 @@ test("runtime assets retain their independent cache keys after the moon resolver
  const index=read("index.html");
  const app=read("app.js");
  const importer=read("vendor/blend-importer.js");
- assert.match(index,/app\\.js\\?v=20261208-moon-resolver-fix-1/);
- assert.match(app,/import\\("\\.\\/vendor\\/blend-importer\\.js\\?v=20261208-blend-cache-fix-1"\\)/);
- assert.match(importer,/from "\\.\\/blend-parser\\.js\\?v=20261208-blend-cache-fix-1"/);
+ assert.ok(index.includes('app.js?v=20261208-moon-resolver-fix-1'));
+ assert.ok(app.includes('import("./vendor/blend-importer.js?v=20261208-blend-cache-fix-1")'));
+ assert.ok(importer.includes('from "./blend-parser.js?v=20261208-blend-cache-fix-1"'));
 });
 
 test("BLEND exact bounds use the Three.js instance owned by the scaling workspace",()=>{
