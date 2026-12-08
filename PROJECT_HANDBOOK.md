@@ -451,7 +451,19 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - No application code, catalogue records, individual model pages or Cloudflare Worker were changed.
 
 ### Verification status
-- The PR-head regression test, project-workflow check, catalogue validation, link audit and GitHub Pages deployment are pending.
-- The live public verification URL and Google Search Console ownership check have not yet been confirmed. Google Search Console's **Verify** action still has to be selected by the user after the deployment is live.
+- PR #34 was squash-merged into `main` as `5f3aab6b7c811122478a6b2519b6de9ccf564026`; read-back confirmed that `main` points to this merge commit.
+- PR-head checks on `97aa023ed6d7e8af83599d64b8d56851c7e0dc2c` passed: Enforce project workflow run `48147965974`, catalogue validation run `48147965992` (including the new exact-file regression test), and full link audit run `48147965966`.
+- Post-merge catalogue validation run `48148088104` passed on the merge commit.
+- GitHub Pages build and deployment run `48148088548` completed successfully; the `build`, `report-build-status` and `deploy` jobs all completed with conclusion `success`, including **Deploy to GitHub Pages**.
+- The verification file was read back from `main` and its exact filename/content matched the upload. The web inspection tool could not retrieve the deployed GitHub Pages URL in this session, so public HTTP response verification is not claimed. Google Search Console ownership verification also remains pending until the user selects **Verify** in their Google account.
 - Rollback reference: `backup/before-google-html-file-verification-2026-12-08` at `6a2646c5073f1dde63e2ffcf015fdd104cc3a9e3`.
 - Implementation branch: `fix/google-html-file-verification-2026-12-08`.
+
+
+### Publication record follow-up — 8 December 2026
+- Inspected updated `main` head: `5f3aab6b7c811122478a6b2519b6de9ccf564026`; reread the current handbook and reviewed the latest README/setup guidance and open PRs. PR #31 also modifies the handbook and README for separate Blender work, so this follow-up changes only the handbook's Search Console record.
+- Created safety branch `backup/before-google-html-verification-publication-record-2026-12-08` and documentation branch `docs/google-html-verification-publication-record-2026-12-08` from the inspected main commit.
+- Recorded PR #34 merge commit, PR-head checks, post-merge catalogue validation and successful Pages deployment run `48148088548`.
+- The exact verification file content was read back from `main`. The available web inspection could not fetch the deployed Pages URL, and the user's Google Search Console Verify action is not accessible from the repository connection. These two external checks remain user-side.
+- No application files or verification tokens were changed in this documentation-only follow-up.
+- Rollback reference: `backup/before-google-html-verification-publication-record-2026-12-08` at `5f3aab6b7c811122478a6b2519b6de9ccf564026`.
