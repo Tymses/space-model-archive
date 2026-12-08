@@ -155,3 +155,10 @@ The **Convert to STL** action is placed in the top-right title row of the model 
 ### STL conversion status
 
 The browser-based **Convert to STL** action is marked **BETA** wherever it is offered. Conversion may not work for all models or file formats. It remains a best-effort browser conversion; inspect every exported STL in your slicer before printing.
+
+
+### Blender conversion verification
+
+Modern Blender n-gons are triangulated using projected ear clipping rather than a simple vertex fan. The browser conversion path preserves Blender transforms, uses compiled SDNA structure sizes, and removes only zero-area facets from Blender-generated binary STL exports. Non-finite coordinates and malformed binary STL lengths are rejected.
+
+CI imports the official NASA InSight BLEND fixture in Chromium, compares its object transforms and dimensions with native Blender 5.0.1, and validates binary STL length, finite coordinates, zero-area facets, bounds and surface area. This check is specific to the Blender conversion path; it does not certify every model in the archive.

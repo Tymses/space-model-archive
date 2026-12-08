@@ -467,3 +467,16 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - The exact verification file content was read back from `main`. The available web inspection could not fetch the deployed Pages URL, and the user's Google Search Console Verify action is not accessible from the repository connection. These two external checks remain user-side.
 - No application files or verification tokens were changed in this documentation-only follow-up.
 - Rollback reference: `backup/before-google-html-verification-publication-record-2026-12-08` at `5f3aab6b7c811122478a6b2519b6de9ccf564026`.
+
+
+## Blender parser and NASA InSight conversion repair — isolated follow-up, 8 December 2026
+
+- Re-inspected the current `main` head `f898f74430b651147cd175135db13fc8163b00e9`, PR #31, all visible backup/feature branches, the complete PR file list, and the current application/importer/parser/test/workflow sources.
+- PR #31 is based on the older `9ff3b0af5d1b6e356ae856ca08a306055bf15457` and is not directly mergeable with current `main`; it also changes `index.html`, README and this handbook. Its latest head checks passed, including the Chromium NASA InSight fixture test, native Blender comparison, binary STL validation, catalogue validation, link audit and workflow enforcement.
+- Created safety branch `backup/before-isolated-blender-fixes-2026-12-08` and implementation branch `fix/isolated-blender-repair-2026-12-08` from current `main` `f898f74430b651147cd175135db13fc8163b00e9`. The Google SEO metadata, `robots.txt`, `sitemap.xml` and exact Google verification file are retained.
+- Transplanted only the Blender SDNA TLEN parsing, nested structure byte sizing, modern n-gon triangulation, Blender numeric-key vectors/quaternions/parent-inverse transforms, active-view-layer object filtering, triangle-referenced bounds for BLEND scaling, and binary STL degeneracy cleanup for BLEND exports. Generic non-Blender preview bounds and non-Blender STL export behavior remain unchanged.
+- Added the exact NASA InSight browser fixture integration and native Blender 5.0.1 comparison to CI. The browser STL is checked for valid binary length, finite coordinates, zero-area facets, matching bounds and surface area within the documented tolerance.
+- The user-reported moon error was investigated separately: all 37 entries in `data/moon-catalogue-index.json` are explicitly `catalogue-reference` records with `downloadDirect: false`; their `file` property points to the HTML listing `https://3d-asteroids.space/moons/`, not to an OBJ/PLY binary. Passing that HTML page to a geometry loader explains a malformed-buffer error. No moon catalogue or resolver changes are included in this Blender-only branch.
+- No Cloudflare Worker, SEO configuration, Google verification token, catalogue record or moon record is changed by this implementation.
+- Validation and deployment status must be recorded after the new branch CI and merge complete. Browser fixture execution is delegated to GitHub Actions; a green CI result is not a substitute for checking the live website manually.
+- Rollback: `backup/before-isolated-blender-fixes-2026-12-08` at `f898f74430b651147cd175135db13fc8163b00e9`.

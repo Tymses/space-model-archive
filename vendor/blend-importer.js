@@ -143,7 +143,57 @@ function countLegacyTriangleIndices(faces) {
     return faces.reduce((sum, face) => sum + Math.max(0, Number(face?.totloop || 0) - 2) * 3, 0)
 }
 
-export function createBufferGeometry(meshData) {
+export function triangulatePolygonIndices(vertexIndices, positions) {
+    const polygon = [];
+    const samePoint = (a, b) => {
+        const ai = a * 3, bi = b * 3;
+        return positions[ai] === positions[bi] &&
+            positions[ai + 1] === positions[bi + 1] &&
+            positions[ai + 2] === positions[bi + 2];
+    };
+    for (const index of vertexIndices) {
+        if (!Number.isInteger(index) || index < 0 || index * 3 + 2 >= positions.length) {
+            throw new Error('Blender polygon references an invalid vertex index.');
+        }
+        if (!polygon.length || !samePoint(polygon[polygon.length - 1], index)) polygon.push(index);
+    }
+    if (polygon.length > 2 && samePoint(polygon[0], polygon[polygon.length - 1])) polygon.pop();
+    if (polygon.length < 3) return [];
+    if (polygon.length === 3) return [polygon];
+
+    // Newell normal selects the most stable 2D projection for this planar face.
+    let nx = 0, ny = 0, nz = 0;
+    for (let i = 0; i < polygon.length; i++) {
+        const a = polygon[i] * 3, b = polygon[(i + 1) % polygon.length] * 3;
+        const ax = positions[a], ay = positions[a + 1], az = positions[a + 2];
+        const bx = positions[b], by = positions[b + 1], bz = positions[b + 2];
+        nx += (ay - by) * (az + bz);
+        ny += (az - bz) * (ax + bx);
+        nz += (ax - bx) * (ay + by);
+    }
+    const magnitude = Math.hypot(nx, ny, nz);
+    if (!Number.isFinite(magnitude) || magnitude <= 1e-12) return [];
+    const dropAxis = Math.abs(nx) >= Math.abs(ny) && Math.abs(nx) >= Math.abs(nz) ? 0 :
+        Math.abs(ny) >= Math.abs(nz) ? 1 : 2;
+    const contour = polygon.map(index => {
+        const offset = index * 3, x = positions[offset], y = positions[offset + 1], z = positions[offset + 2];
+        return dropAxis === 0 ? new THREE.Vector2(y, z) :
+            dropAxis === 1 ? new THREE.Vector2(x, z) : new THREE.Vector2(x, y);
+    });
+    const triangles = THREE.ShapeUtils.triangulateShape(contour, []);
+    if (!Array.isArray(triangles) || !triangles.length) {
+        throw new Error('Blender polygon could not be triangulated safely.');
+    }
+    return triangles.map(triangle => {
+        if (!Array.isArray(triangle) || triangle.length !== 3 ||
+            triangle.some(index => !Number.isInteger(index) || index < 0 || index >= polygon.length)) {
+            throw new Error('Blender polygon triangulation returned invalid indices.');
+        }
+        return triangle.map(index => polygon[index]);
+    });
+}
+
+function createBufferGeometry(meshData) {
     if (meshData.mpoly) return createBufferGeometryLegacy(meshData)
     const geometry = new THREE.BufferGeometry()
     geometry.name = meshData.aname || ''
@@ -184,8 +234,8 @@ export function createBufferGeometry(meshData) {
     for (let face = 0; face < polygonCount; face++) {
         const start = faceOffsets[face], count = faceOffsets[face + 1] - start
         if (count < 3) throw new Error('Blender mesh contains a polygon with fewer than three vertices.')
-        const first = readCornerIndex(start)
-        for (let corner = 1; corner < count - 1; corner++) triangleIndices.push(first, readCornerIndex(start + corner), readCornerIndex(start + corner + 1))
+        const faceVertices = Array.from({ length: count }, (_, corner) => readCornerIndex(start + corner))
+        for (const triangle of triangulatePolygonIndices(faceVertices, positions)) triangleIndices.push(...triangle)
     }
     if (!triangleIndices.length || triangleIndices.length % 3 !== 0) throw new Error('Blender mesh did not produce any valid triangles.')
     geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(triangleIndices), 1))
@@ -286,8 +336,26 @@ function createCamera(object) {
     return new THREE.PerspectiveCamera(fov, (d.sensor_x || 36) / sensorHeight, d.clipsta || 0.1, d.clipend || 1000)
 }
 
+function safeNumericVector(value, length, fallback = null) {
+    let values
+    if (Array.isArray(value) || ArrayBuffer.isView(value)) {
+        values = Array.from(value).slice(0, length)
+    } else if (value && typeof value === 'object') {
+        values = Array.from({ length }, (_, index) => value[index] ?? value[String(index)])
+    }
+    if (!values || values.length !== length || !values.every(item => Number.isFinite(Number(item)))) return fallback
+    return values.map(Number)
+}
+
 function safeVec(v, fallback) {
-    return Array.isArray(v) && v.length >= 3 ? v : fallback
+    return safeNumericVector(v, 3, fallback)
+}
+
+function safeQuat(v) {
+    const values = safeNumericVector(v, 4, null)
+    if (!values) return null
+    const length = Math.hypot(...values)
+    return length > 1e-8 && Number.isFinite(length) ? values.map(value => value / length) : null
 }
 
 function setTransform(object, obj) {
@@ -298,8 +366,8 @@ function setTransform(object, obj) {
     obj.scale.set(size[0], size[2], size[1])
     obj.position.set(loc[0], loc[2], -loc[1])
 
-    const quat = object.quat
-    if ((!object.rotmode || object.rotmode === 0) && Array.isArray(quat) && quat.length >= 4) {
+    const quat = safeQuat(object.quat)
+    if ((!object.rotmode || object.rotmode === 0) && quat) {
         obj.quaternion.set(quat[1], quat[3], -quat[2], quat[0]) // wxyz
     } else {
         const order = EULER_MODES[object.rotmode] ?? 'XYZ'
@@ -314,9 +382,27 @@ function setTransform(object, obj) {
         obj.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2))
 
     obj.updateMatrix()
+    // Blender stores parentinv as a row-vector matrix (translation in row 4);
+    // the parser exposes that raw layout, while Three.js uses column vectors.
+    const parentInverse = object.parentinv
+    if (object.parent && parentInverse) {
+        const value = (row, column) => Number(parentInverse?.[row]?.[column] ?? parentInverse?.[row]?.[String(column)])
+        const matrixValues = Array.from({ length: 4 }, (_, row) =>
+            Array.from({ length: 4 }, (_, column) => value(column, row)))
+        if (matrixValues.every(row => row.every(Number.isFinite))) {
+            const blenderMatrix = new THREE.Matrix4().set(...matrixValues.flat())
+            const basis = new THREE.Matrix4().makeRotationX(-Math.PI / 2)
+            const parentInverseThree = basis.clone().multiply(blenderMatrix).multiply(basis.clone().invert())
+            obj.matrix.premultiply(parentInverseThree)
+            // Preserve the exact parent-inverse transform (including shear).
+            obj.matrixAutoUpdate = false
+            obj.matrixWorldNeedsUpdate = true
+        }
+    }
 }
 
-const ANNOTATION_OBJECT_NAME = /^(?:text|3d[._ -]?text|label|annotation|caption|title|legend|dimension(?:s)?|scale(?:[._ -]?bar)?|watermark|copyright)(?:[._ -]?\d+)?$/i
+const ANNOTATION_OBJECT_NAME = /^(?:text|3d[._ -]?text|label|annotation|caption|title|legend|dimension(?:s)?|scale(?:[._ -]?bar)?|logo|brand|watermark|copyright|credit)(?:[._ -]?\d+)?$/i
+const PRESENTATION_ENVIRONMENT_NAME = /^(?:ground[._ -]?and[._ -]?sky[._ -]?dome|sky[._ -]?dome|world[._ -]?background)$/i
 
 /**
  * Blender scenes often contain extruded text meshes for titles and labels.
@@ -327,7 +413,21 @@ export function isLikelyAnnotationObject(object) {
     const names = [object?.aname, object?.data?.aname]
         .map(value => String(value || '').trim())
         .filter(Boolean)
-    return names.some(name => ANNOTATION_OBJECT_NAME.test(name))
+    // Camera-parented meshes are presentation overlays (e.g. the NASA/JPL logo),
+    // not part of the physical spacecraft. Known sky/ground domes are environment.
+    return object?.parent?.type === BLEND_OBJECT_TYPES.camera ||
+        names.some(name => ANNOTATION_OBJECT_NAME.test(name) || PRESENTATION_ENVIRONMENT_NAME.test(name))
+}
+
+function isObjectVisibleInActiveViewLayer(file, object, options = {}) {
+    if (options.includeHiddenObjects === true) return true
+    const bases = file?.objects?.Base
+    if (!Array.isArray(bases) || bases.length === 0) return true
+    const baseByObject = options.baseByObject || new Map(bases.map(base => [base.object, Number(base.flag)]))
+    const baseFlag = baseByObject.get(object)
+    if (baseFlag === undefined || baseFlag === 0) return false
+    // Blender Object.restrictflag bit 0 is OB_RESTRICT_VIEWPORT.
+    return !((Number(object.restrictflag) || 0) & 1)
 }
 
 export function createObjects(file, options = {}) {
@@ -337,12 +437,23 @@ export function createObjects(file, options = {}) {
     const blendObjects = file.objects.Object ?? []
     const loadedGeo = new Map()
     const loadedMat = new Map()
+    const includeHiddenObjects = options.includeHiddenObjects === true
+    const baseByObject = new Map((file.objects.Base || []).map(base => [base.object, Number(base.flag)]))
 
     for (const object of blendObjects) {
         let obj
         if (object.type === BLEND_OBJECT_TYPES.mesh && options.excludeAnnotations !== false && isLikelyAnnotationObject(object)) {
             const diagnostic = { object: object.aname || "unnamed mesh", data: object.data?.aname || "", code: "BLEND_ANNOTATION_EXCLUDED", message: "Likely text/label geometry was excluded from printable bounds." }
             options.onAnnotationExcluded?.(diagnostic)
+            continue
+        }
+        if (object.type === BLEND_OBJECT_TYPES.mesh && !isObjectVisibleInActiveViewLayer(file, object, { includeHiddenObjects, baseByObject })) {
+            options.onAnnotationExcluded?.({
+                object: object.aname || "unnamed mesh",
+                data: object.data?.aname || "",
+                code: "BLEND_HIDDEN_OBJECT_EXCLUDED",
+                message: "Object is hidden or excluded in the active Blender view layer."
+            })
             continue
         }
         switch (object.type) {
