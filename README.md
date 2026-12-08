@@ -70,7 +70,7 @@ The Cloudflare Worker in `cloudflare/jpl-proxy.js` now supports a restricted `ac
 - The Scaling workspace can export the selected printable geometry as a binary STL in millimetres; the original source file remains unchanged.
 - Scaling recommendations use the measured model geometry and verified physical dimensions. The original source file is not modified; the selected scale can be exported as a binary STL in millimetres.
 - NASA Solar System Treks generates files based on the selected world and area, so the archive links to the portal rather than pretending there is one fixed model file.
-- The curated asteroid, moon, comet and dwarf-planet entries now point to individual object pages as remote candidates. The source site does not document a public API, so the Worker discovers actual linked file URLs from each object page at request time. A candidate is not promoted until its mesh URL passes the Worker probe. Pages without a verified OBJ/PLY remain in Sources; direct endpoints and file sizes are never guessed.
+- The curated asteroid, moon, comet and dwarf-planet entries now point to individual object pages as remote candidates. Moon records prefer their verified individual `sourceUrl` detail pages; the legacy slug map is only a fallback for incomplete entries. The resolver must never pass the moon-list HTML page to a mesh loader. The source site does not document a public API, so the Worker discovers actual linked file URLs from each object page at request time. A candidate is not promoted until its mesh URL passes the Worker probe. Pages without a verified OBJ/PLY remain in Sources; direct endpoints and file sizes are never guessed.
 
 ### Blender conversion behavior
 
