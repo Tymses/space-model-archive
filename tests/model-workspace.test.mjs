@@ -425,7 +425,7 @@ test("runtime assets retain their independent cache keys after the moon resolver
  const index=read("index.html");
  const app=read("app.js");
  const importer=read("vendor/blend-importer.js");
- assert.ok(index.includes('app.js?v=20261208-spaceradar-glb-validation-1'));
+ assert.ok(index.includes('app.js?v=20261208-spaceradar-glb-validation-2'));
  assert.ok(app.includes('import("./vendor/blend-importer.js?v=20261208-blend-cache-fix-1")'));
  assert.ok(importer.includes('from "./blend-parser.js?v=20261208-blend-cache-fix-1"'));
 });
@@ -531,4 +531,6 @@ test("Space Radar map moon assets are GLB files and the Worker validates the bin
 test("remote preview errors preserve the Cloudflare proxy's GLB validation diagnostic", () => {
   const app = read("app.js");
   assert.match(app, /const detail=\(await response\.text\(\)\.catch/);
+  assert.match(app, /viewer\.addEventListener\("error"/);
+  assert.match(app, /Asset proxy returned HTTP/);
 });
