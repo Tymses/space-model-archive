@@ -1449,7 +1449,7 @@ restoreRouteFromHash();
      const declaredLength=Number(response.headers.get("Content-Length"));
      if(Number.isFinite(declaredLength)&&declaredLength>MAX_BROWSER_MODEL_BYTES)throw new Error("BLEND_TOO_LARGE: The Blender download exceeds the 75 MB browser limit.");
      const bytes=await response.arrayBuffer();if(bytes.byteLength>MAX_BROWSER_MODEL_BYTES)throw new Error("BLEND_TOO_LARGE: The Blender download exceeds the 75 MB browser limit.");
-     const blend=await import("./vendor/blend-importer.js");
+     const blend=await import("./vendor/blend-importer.js?v=20261208-blend-cache-fix-1");
      const parsed=await blend.parseBlend(bytes,model?.name||file?.name||"Blender scene");
      const meshDiagnostics=[],annotationDiagnostics=[];
      const objects=blend.createObjects(parsed.file,{onMeshError:diagnostic=>meshDiagnostics.push(diagnostic),onAnnotationExcluded:diagnostic=>annotationDiagnostics.push(diagnostic)});

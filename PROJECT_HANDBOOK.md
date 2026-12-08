@@ -500,3 +500,27 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Implementation branch: `fix/blend-three-scope-2026-12-08`.
 - Regression tests and repository CI are pending the implementation pull request. Do not claim the live BLEND import is fixed until CI passes and the deployed site is checked.
 - The separate BOGY project diary was located and relevant contents were reviewed; it was not edited or synchronized.
+
+
+## BLEND runtime cache invalidation — 8 December 2026
+
+### Follow-up diagnosis
+- Re-read the current `main` implementation after the user reported that `THREE is not defined` persisted after PR #38.
+- The current source already passes the Scaling workspace's local Three.js namespace into `exactMeshBounds`; `vendor/blend-importer.js` imports its own Three.js module and the parser has no unbound `THREE` dependency.
+- Found that `index.html` still referenced `app.js?v=20261127-conversion-beta-1`, despite the app code having changed in the 8 December Blender repairs. The runtime import URLs for `vendor/blend-importer.js` and its `blend-parser.js` dependency were also unversioned. This left the changed runtime assets at stable URLs and allowed stale cached JavaScript to survive a deployment. It explains why the source-level scope repair could be present on `main` while a browser could continue executing an older bundle.
+- This is a cache-invalidation defect, not evidence that the BLEND binary itself is malformed. The stale-cache explanation is strongly supported by the unchanged asset URLs; the exact user's browser cache contents are not directly observable from GitHub.
+
+### Implementation
+- Changed the `app.js` query string in `index.html` to `?v=20261208-blend-cache-fix-1`.
+- Changed the dynamic BLEND importer URL in `app.js` to include the same version.
+- Changed the importer's parser dependency URL in `vendor/blend-importer.js` to include the same version.
+- Added a regression test that asserts all three runtime asset URLs carry the cache-busting version.
+- Updated README with the rule to bump the corresponding asset versions whenever these runtime files change.
+- No parser algorithms, model catalogue records, Cloudflare Worker, SEO configuration or global Three.js variables were changed.
+
+### Verification status
+- Pre-change `main`: `1e111f8333b3e4100ea871612bd1eca9f79dd09d`.
+- Backup branch: `backup/before-blend-cache-bust-2026-12-08` at that exact commit.
+- Implementation branch: `fix/blend-cache-bust-2026-12-08`.
+- Regression tests, CI and Pages deployment are pending this change's PR. Do not claim that the user's live browser error is resolved until deployment succeeds and the versioned assets are confirmed to be published.
+- The BOGY diary was not modified; this change follows the already-read SPACEMESHER Project Handbook.

@@ -166,3 +166,8 @@ The BLEND scaling path passes the workspace's locally imported Three.js namespac
 Modern Blender n-gons are triangulated using projected ear clipping rather than a simple vertex fan. The browser conversion path preserves Blender transforms, uses compiled SDNA structure sizes, and removes only zero-area facets from Blender-generated binary STL exports. Non-finite coordinates and malformed binary STL lengths are rejected.
 
 CI imports the official NASA InSight BLEND fixture in Chromium, compares its object transforms and dimensions with native Blender 5.0.1, and validates binary STL length, finite coordinates, zero-area facets, bounds and surface area. This check is specific to the Blender conversion path; it does not certify every model in the archive.
+
+
+### BLEND deployment cache invalidation
+
+The application, BLEND importer and parser use versioned asset URLs. When a BLEND runtime fix changes one of these files, update the corresponding query-string version in `index.html`, `app.js` and `vendor/blend-importer.js`. This prevents a browser or CDN cache from continuing to serve a previously downloaded runtime module under an unchanged URL.

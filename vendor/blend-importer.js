@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-import parser from "./blend-parser.js";
+import parser from "./blend-parser.js?v=20261208-blend-cache-fix-1";
 /**
  * Client-side .blend importer.
  *
