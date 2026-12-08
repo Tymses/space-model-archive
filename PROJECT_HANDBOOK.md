@@ -524,3 +524,24 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Implementation branch: `fix/blend-cache-bust-2026-12-08`.
 - Regression tests, CI and Pages deployment are pending this change's PR. Do not claim that the user's live browser error is resolved until deployment succeeds and the versioned assets are confirmed to be published.
 - The BOGY diary was not modified; this change follows the already-read SPACEMESHER Project Handbook.
+
+
+## Moon catalogue resolver repair — 8 December 2026
+
+### Diagnosis
+- Inspected current `main` at `297bdc2006c565e48739f3d89fa639374c54b06a`, the 37-record moon index, the app's remote-catalogue resolver, the Cloudflare Worker source and deployed Worker metadata.
+- All 37 moon records are catalogue references, not direct mesh files. Their `file` field intentionally points to the moon listing, while `sourceUrl` stores an individual detail page.
+- The application previously ignored the supplied detail page for moon records and rebuilt the URL from a hard-coded slug map. That map contained an incorrect Callisto path (`J4-Callisto`); the catalogue's actual Callisto page is `J4-Amalthea`. Phoebe's stored source URL is incomplete (`S9-`), so its known slug still needs a fallback.
+- The Worker is deployed separately from GitHub Pages. Its deployed script was last modified on 27 November 2026, matching the latest repository Worker source commit; this repair changes only the GitHub Pages app and does not require a Worker redeploy.
+
+### Implementation
+- Prefer a supplied, specific moon detail URL from `sourceUrl`/`sourcePageUrl` over reconstructing it from a slug map.
+- Retain the slug map only as a fallback for incomplete legacy source URLs such as Phoebe.
+- Correct the Callisto fallback slug to the catalogue's canonical `J4-Amalthea` page.
+- Add a regression test covering all 37 moon records, ensuring each is a remote candidate and that no listing page is treated as a mesh file.
+
+### Verification status
+- Implementation branch: `fix/moon-catalogue-resolver-2026-12-08`.
+- Safety branch: `backup/before-moon-resolver-fix-2026-12-08` at `297bdc2006c565e48739f3d89fa639374c54b06a`.
+- Automated checks and publication are pending PR validation. A green static regression test does not prove that every external source page currently offers a downloadable mesh or that every moon has a shape model.
+- The 3D Asteroid Catalogue currently documents 37 moons, but availability varies by object; at least one entry (Callisto) explicitly has no shape model.
