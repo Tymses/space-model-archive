@@ -425,9 +425,9 @@ test("BLEND runtime assets use fresh cache keys after the Three.js scope repair"
  const index=read("index.html");
  const app=read("app.js");
  const importer=read("vendor/blend-importer.js");
- assert.match(index,/app\.js\?v=20261208-blend-cache-fix-1/);
- assert.match(app,/import\("\.\/vendor\/blend-importer\.js\?v=20261208-blend-cache-fix-1"\)/);
- assert.match(importer,/from "\.\/blend-parser\.js\?v=20261208-blend-cache-fix-1"/);
+ assert.match(index,/app\.js\?v=20261208-moon-resolver-fix-1/);
+ assert.match(app,/import\("\.\/vendor\/blend-importer\.js\?v=20261208-moon-resolver-fix-1"\)/);
+ assert.match(importer,/from "\.\/blend-parser\.js\?v=20261208-moon-resolver-fix-1"/);
 });
 
 test("BLEND exact bounds use the Three.js instance owned by the scaling workspace",()=>{
@@ -461,6 +461,18 @@ test("3D Asteroid moon records resolve through their verified individual source 
     assert.equal(model.downloadDirect, false, record.name + " must not treat the catalogue page as a mesh");
     assert.equal(model.remotePageUrl, "https://3d-asteroids.space/moons/" + expectedSlug, record.name);
   }
+
+  const prefixed = {
+    id: "test-moon-io",
+    name: "J1 Io",
+    category: "moons",
+    source: "3D Asteroid Catalogue",
+    file: "https://3d-asteroids.space/moons/",
+    sourceUrl: null
+  };
+  resolver.remoteCatalogueRecord(prefixed);
+  assert.equal(prefixed.remotePageUrl, "https://3d-asteroids.space/moons/J1-Io",
+    "prefixed moon designations must normalize before slug fallback");
   assert.equal(
     resolver.MOON_PAGE_SLUGS.Callisto,
     "J4-Amalthea",
