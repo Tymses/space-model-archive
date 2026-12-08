@@ -441,3 +441,29 @@ test("BLEND exact bounds use the Three.js instance owned by the scaling workspac
  assert.match(helper,/new THREE\.Vector3\(\)/);
  assert.doesNotMatch(helper,/window\.THREE|globalThis\.THREE/);
 });
+
+test("3D Asteroid moon records resolve through their verified individual source pages", () => {
+  const app = read("app.js");
+  const index = JSON.parse(read("data/moon-catalogue-index.json"));
+  const start = app.indexOf("const MOON_PAGE_SLUGS = {");
+  const end = app.indexOf("\nasync function resolveRemoteCatalogueModel", start);
+  assert.ok(start >= 0 && end > start, "moon resolver must be available");
+  const resolver = new Function(app.slice(start, end) + "\nreturn { MOON_PAGE_SLUGS, remoteCatalogueRecord };")();
+  assert.equal(index.files.length, 37);
+  for (const record of index.files) {
+    const model = { ...record, sourcePageUrl: record.sourceUrl };
+    resolver.remoteCatalogueRecord(model);
+    const suppliedSlug = String(record.sourceUrl || "").match(/^https:\/\/(?:www\.)?3d-asteroids\.space\/moons\/([^/?#]+)\/?$/i)?.[1] || "";
+    const expectedSlug = suppliedSlug && !suppliedSlug.endsWith("-")
+      ? suppliedSlug
+      : resolver.MOON_PAGE_SLUGS[record.name];
+    assert.equal(model.remoteCandidate, true, record.name + " must remain a remote candidate");
+    assert.equal(model.downloadDirect, false, record.name + " must not treat the catalogue page as a mesh");
+    assert.equal(model.remotePageUrl, "https://3d-asteroids.space/moons/" + expectedSlug, record.name);
+  }
+  assert.equal(
+    resolver.MOON_PAGE_SLUGS.Callisto,
+    "J4-Amalthea",
+    "the source catalogue's J4-Amalthea page is the Callisto page"
+  );
+});
