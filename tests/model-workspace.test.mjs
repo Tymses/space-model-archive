@@ -421,6 +421,15 @@ test("binary STL cleanup removes only zero-area triangles and rewrites the binar
  assert.throws(()=>utils.removeDegenerateBinaryStlTriangles(new ArrayBuffer(80)),/84-byte header/);
 });
 
+test("BLEND runtime assets use fresh cache keys after the Three.js scope repair",()=>{
+ const index=read("index.html");
+ const app=read("app.js");
+ const importer=read("vendor/blend-importer.js");
+ assert.match(index,/app\\.js\\?v=20261208-blend-cache-fix-1/);
+ assert.match(app,/import\\("\\.\\/vendor\\/blend-importer\\.js\\?v=20261208-blend-cache-fix-1"\\)/);
+ assert.match(importer,/from "\\.\\/blend-parser\\.js\\?v=20261208-blend-cache-fix-1"/);
+});
+
 test("BLEND exact bounds use the Three.js instance owned by the scaling workspace",()=>{
  const app=read("app.js");
  assert.match(app,/function exactMeshBounds\(root, THREE\)/);
