@@ -584,7 +584,7 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - PR #42 was squash-merged into main as 9482f409f2c39d755161ccc52b628017292bc568.
 - PR-head CI passed on bef928ec633ea67c610625f43688f0266d543f25: model workspace tests (48173616230), catalogue validation (48173616133), catalogue link audit (48173616251) and project-workflow enforcement (48173616231). This includes the full Node regression suite and the existing Chromium/native-Blender conversion integration.
 - Post-merge catalogue validation (48173976411) and catalogue link audit (48173976461) passed. GitHub Pages build/deployment (48173974864) completed successfully.
-- The post-merge model-workspace run 48173976319 was still executing its browser/native-Blender integration when this record was prepared; its final conclusion must be checked before claiming post-merge test completion.
+- Post-merge model-workspace run 48173976319 completed successfully, including the Chromium conversion integration and native Blender comparison.
 - Deployed Cloudflare Worker version 34 (ebf9b6d1-a155-4a09-a086-8c8bc3468ffb) to 100% traffic in deployment 5696b76e-b69b-46da-ada8-2a9872f7f50e. Read-back confirmed the existing D1 VIEW_COUNTER binding and Worker compatibility date/usage model remain unchanged.
 - Worker rollback reference: previous version 33 (32180147-5a54-4947-81e5-b24a060a2e4e), previously serving deployment 6974d8a9-fb4a-4d30-a3e2-50d538a82f2d.
 - Post-merge repository backup: backup/after-spaceradar-glb-validation-2026-12-08 at 9482f409f2c39d755161ccc52b628017292bc568.
