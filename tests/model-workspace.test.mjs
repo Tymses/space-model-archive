@@ -425,7 +425,7 @@ test("runtime assets retain their independent cache keys after the moon resolver
  const index=read("index.html");
  const app=read("app.js");
  const importer=read("vendor/blend-importer.js");
- assert.ok(index.includes('app.js?v=20261208-spaceradar-glb-validation-2'));
+ assert.ok(index.includes('app.js?v=20261209-spaceradar-buffer-diagnostics-1'));
  assert.ok(app.includes('import("./vendor/blend-importer.js?v=20261208-blend-cache-fix-1")'));
  assert.ok(importer.includes('from "./blend-parser.js?v=20261208-blend-cache-fix-1"'));
 });
@@ -525,7 +525,7 @@ test("Space Radar map moon assets are GLB files and the Worker validates the bin
   assert.match(proxy, /if \(range && !isGlb\) upstreamHeaders\.Range = range/);
   assert.match(proxy, /validateGlbBuffer\(bytes\)/);
   assert.match(proxy, /status: 502/);
-  assert.match(proxy, /2026-12-08-glb-validation-1/);
+  assert.match(proxy, /2026-12-09-glb-buffer-validation-1/);
 });
 
 test("remote preview errors preserve the Cloudflare proxy's GLB validation diagnostic", () => {
@@ -576,17 +576,17 @@ test("Space Radar GLB validation checks embedded buffer and buffer-view bounds",
   assert.throws(() => validate(makeGlb(validDocument, null)), /GLB_MISSING_BINARY_CHUNK/);
   assert.throws(() => validate(makeGlb({
     asset: { version: "2.0" }, buffers: [{ byteLength: 8 }]
-  }, new Uint8Array([1, 2, 3, 4])), /GLB_BUFFER_LENGTH_MISMATCH/);
+  }, new Uint8Array([1, 2, 3, 4]))), /GLB_BUFFER_LENGTH_MISMATCH/);
   assert.throws(() => validate(makeGlb({
     asset: { version: "2.0" },
     buffers: [{ byteLength: 4 }],
     bufferViews: [{ buffer: 0, byteOffset: 2, byteLength: 4 }]
-  }, new Uint8Array([1, 2, 3, 4])), /GLB_BUFFER_VIEW_OUT_OF_RANGE/);
+  }, new Uint8Array([1, 2, 3, 4]))), /GLB_BUFFER_VIEW_OUT_OF_RANGE/);
   assert.throws(() => validate(makeGlb({
     asset: { version: "2.0" },
     buffers: [{ byteLength: 4 }],
     bufferViews: [{ buffer: 1, byteOffset: 0, byteLength: 4 }]
-  }, new Uint8Array([1, 2, 3, 4])), /GLB_INVALID_BUFFER_VIEW/);
+  }, new Uint8Array([1, 2, 3, 4]))), /GLB_INVALID_BUFFER_VIEW/);
 });
 
 test("Space Radar detail preview reports viewer parse failures even when the proxy returns HTTP 200", () => {
