@@ -591,3 +591,24 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - The Worker deployment and Pages deployment are confirmed from their respective control-plane records. A live request through the published website for each of the 11 external Space Radar assets has not yet been performed; source-side availability and the final visual preview remain to be checked in the browser.
 
 - The documentation verification record is merged only after the repository's exact-text process-attestation check passes.
+
+## Scaling export — view-only source model warning — 9 December 2026
+
+### Scope and implementation
+- Added a compact note beside **Download scaled STL** explaining that some catalogue source models are intended for viewing rather than 3D printing.
+- The note suggests trying **Fix Model** in the user's slicer if the mesh needs repair. It does not guarantee that repair will succeed or certify the model as printable.
+- Preserved the existing export action, binary STL output and millimetre units. No original source model is overwritten.
+- Added compact muted helper-text styling that wraps on narrow layouts.
+- Added a regression test asserting that the warning appears in the scaled-STL export row alongside the existing export description.
+
+### Conflict resolution and repository state
+- Re-inspected the current `main` commit `120d0d9418bf1e25ec45c48531cba019a906e7e7` and the complete PR #41 diff before applying the change.
+- Created safety branch `backup/before-pr-41-conflict-resolution-2026-12-09` at that exact `main` commit.
+- The original PR head `747fb402330cbd8295cdd4858c0929dfc3a4c4ca` was based on the older `0501e13182312c96a20dcb98210e3f8165040130`. Its files also lacked later Space Radar GLB cache-version and regression-test changes already present on current `main`; those newer changes were preserved rather than overwritten.
+- Reapplied only the PR #41 export-warning change on a branch created from current `main`, retaining the current application script version, Space Radar tests and all later handbook/README content.
+- Updated files: `index.html`, `styles.css`, `tests/model-workspace.test.mjs`, `README.md`, `PROJECT_HANDBOOK.md`.
+- The separate BOGY project diary was searched in the personal Library and its relevant project requirements were reviewed. It was not edited or synchronized.
+
+### Verification status
+- The original PR-head checks passed before conflict resolution, but they do not validate this rebased result. Fresh pull-request CI must pass before merging.
+- The regression test is added; no local repository shell or browser session was used. Manual desktop/mobile review remains separate from automated CI.

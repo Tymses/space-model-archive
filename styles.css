@@ -221,7 +221,7 @@
 
 /* Scaled geometry export */
 .scaling-export-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
-.scaling-export-row>span{font-size:11px;color:var(--muted)}
+.scaling-export-row>span{font-size:11px;color:var(--muted)}.scaling-export-row>.scaling-export-note{font-size:11px;line-height:1.5;color:var(--muted);max-width:520px}
 .scaling-export-button{border:0;cursor:pointer;background:var(--accent);color:white;font:inherit;font-size:12px;font-weight:700;padding:11px 16px;border-radius:9px}
 .scaling-export-button:hover{filter:brightness(.95)}
 
