@@ -612,3 +612,38 @@ This standing policy does not authorize merging when checks fail, the diff is un
 ### Verification status
 - The original PR-head checks passed before conflict resolution, but they do not validate this rebased result. Fresh pull-request CI must pass before merging.
 - The regression test is added; no local repository shell or browser session was used. Manual desktop/mobile review remains separate from automated CI.
+
+
+## Space Radar GLB internal buffer validation — 9 December 2026
+
+### Follow-up diagnosis
+- Re-read the current handbook, README, current `main`, the complete Space Radar Worker validation path, the detail-viewer error handler, the 11-record Space Radar moon index and the existing model-workspace regression tests.
+- Current `main` before this follow-up: `3b05c09158ca685d53067108744f108353a921be`. The previous Space Radar implementation remains in `main`; the old `fix/spaceradar-glb-validation-2026-12-08` branch is diverged and must not be merged wholesale.
+- Cloudflare confirms that Worker version 34 (`ebf9b6d1-a155-4a09-a086-8c8bc3468ffb`) is serving 100% of traffic. Recent telemetry shows successful HTTP 200 responses for Space Radar moon GLBs including Atlas and Hyperion through this version. This proves that the previous container-level validation passed those responses; it does not prove that the GLTF viewer can consume their internal buffer metadata.
+- The previous validator checked the GLB header, declared file length, JSON chunk and overall chunk boundaries. It did not compare `buffers[0].byteLength` with the actual BIN chunk, or validate `bufferViews` against their referenced buffers. A GLB can therefore pass the proxy while still failing inside the browser's GLTF parser with a malformed-buffer error.
+- The detail-viewer error handler only replaced the generic viewer error when the proxy returned a non-2xx response. If the proxy returned HTTP 200 and the GLTF parser then failed, the user saw the generic `Malformed buffer data: -1` message without a useful distinction.
+
+### Implementation on this branch
+- Extend the Worker GLB validator to check BIN chunk ordering/uniqueness, embedded buffer presence and length consistency, and each buffer view's referenced buffer and byte range.
+- Preserve the existing 75 MB cap, full-file GLB fetch, response status behavior for valid assets and all other non-GLB asset handling.
+- Improve the Space Radar detail-viewer fallback: show the Worker diagnostic for non-2xx responses, and a distinct message when the proxy returns HTTP 200 but the model viewer still cannot parse the GLB.
+- Bump the application cache key and Worker diagnostic version marker.
+- Add regression tests for missing BIN chunks, buffer-length mismatch, out-of-range buffer views, invalid buffer indices and the HTTP-200 viewer failure path.
+- Update README and this handbook in the same branch.
+- The BOGY project diary in the personal Library was located and its relevant source-data/geometry principles were reviewed. It was not edited or synchronized.
+
+### Verification status
+- Safety branch: `backup/before-spaceradar-buffer-validation-2026-12-09`, created from inspected `main` commit `3b05c09158ca685d53067108744f108353a921be`.
+- Implementation branch: `fix/spaceradar-buffer-validation-2026-12-09`.
+- As of implementation commit `29f2928c22460104dae6aaa9bc8ffdabab1fd2af`, all required PR checks passed: Model Workspace (run `48241694984`), Catalogue Validation (`48241695077`), Catalogue Link Audit (`48241695030`) and Enforce Project Workflow (`48241781877`). The full Chromium/native-Blender integration and binary STL comparison steps also completed successfully.
+- PR #44 remains open and has not been merged. Cloudflare Worker upload/deployment, direct inspection of the live moon GLB JSON/meshopt extensions, and post-deployment browser checks for all 11 moon models remain pending. Do not claim the moon previews are fixed until the new Worker is deployed and the actual assets load.
+
+
+### Meshopt compatibility finding — 9 December 2026
+- The exact error text `Malformed buffer data: -1` is emitted by the Meshopt decoder when its decode routine returns a non-zero error code. The current `<model-viewer>` documentation states that Meshopt support exists but is not enabled by default; it requires `ModelViewerElement.meshoptDecoderLocation` to be set before the first viewer element is created.
+- The current SPACEMESHER page created `<model-viewer>` elements dynamically but did not set `meshoptDecoderLocation`. This is a concrete viewer-configuration defect and a likely explanation if the Space Radar moon GLBs use `EXT_meshopt_compression`. The source GLB JSON has not yet been inspected directly, so do not claim that extension use is confirmed until the live asset is checked.
+- Configure a pinned compatible Meshopt decoder (`meshoptimizer@0.25.0/meshopt_decoder.js`) in `index.html` before `config.js` and `app.js`, so the setting exists before the application creates a `<model-viewer>` element.
+- The Worker validation also checks `EXT_meshopt_compression` metadata and compressed byte ranges. It explicitly allows the extension's declared fallback-buffer pattern rather than treating every URI-less buffer after buffer 0 as invalid.
+- Add regression tests for decoder configuration order, Meshopt compressed-range bounds and valid fallback-buffer structure. Actual loading of all 11 live moon assets remains a post-deployment requirement.
+
+- Verification update (9 Dec 2026): all required CI checks are green on `29f2928c22460104dae6aaa9bc8ffdabab1fd2af`; this handbook update itself creates a new PR head and must be rechecked before merge. No main-branch merge or Cloudflare deployment has been performed.
