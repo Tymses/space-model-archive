@@ -427,7 +427,7 @@ test("GLB previews use the pinned Meshopt decoder matching the site-wide decoder
   assert.ok(html.includes('https://cdn.jsdelivr.net/npm/meshoptimizer@0.25.0/meshopt_decoder.js'));
   assert.ok(app.includes('https://cdn.jsdelivr.net/npm/meshoptimizer@0.25.0/meshopt_decoder.module.js'));
   assert.ok(app.includes('loader.setMeshoptDecoder(L.MeshoptDecoder)'));
-  assert.doesNotMatch(app,/examples\\/jsm\\/libs\\/meshopt_decoder\\.module\\.js/);
+  assert.equal(app.includes("examples/jsm/libs/meshopt_decoder.module.js"),false);
 });
 
 test("runtime assets retain their independent cache keys after the moon resolver repair",()=>{
