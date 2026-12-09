@@ -642,7 +642,7 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Deployed Worker version 35: `beb8231b-0e02-44a5-ad53-ee44d2f8a19b`.
 - Deployment: `e99c1908-a5df-4695-9a08-d3b79f68bcfa`; read-back confirmed version 35 receives 100% of traffic.
 - Existing D1 binding `VIEW_COUNTER` was preserved. Compatibility date `2026-11-24`, empty compatibility flags and `standard` usage model were preserved.
-- Rollback reference: Worker version 34 (`ebf9b6d1-a155-4a09-a086-8c8bc3468ffb)), previously serving 100% of traffic.
+- Rollback reference: Worker version 34 (`ebf9b6d1-a155-4a09-a086-8c8bc3468ffb), previously serving 100% of traffic.
 
 ### Remaining live verification
 - GitHub Pages deployment and the actual rendered site could not be independently verified through the available web retrieval interface in this session.
