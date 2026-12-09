@@ -101,17 +101,70 @@ function validateGlbBuffer(value) {
   } catch {
     throw new Error("GLB_INVALID_JSON: The GLB JSON chunk is not valid JSON.");
   }
-  if (!document?.asset || !/^2(?:\.|$)/.test(String(document.asset.version || ""))) {
+  if (!document || typeof document !== "object" || !document.asset || !/^2(?:\.|$)/.test(String(document.asset.version || ""))) {
     throw new Error("GLB_INVALID_ASSET_VERSION: The GLB JSON does not declare glTF asset version 2.0.");
   }
+
   let offset = 20 + jsonLength;
+  let binaryChunkLength = null;
   while (offset < bytes.byteLength) {
     if (offset + 8 > bytes.byteLength) throw new Error("GLB_TRUNCATED_CHUNK: A GLB chunk header is incomplete.");
     const chunkLength = view.getUint32(offset, true);
+    const chunkType = view.getUint32(offset + 4, true);
     if (chunkLength % 4 !== 0 || offset + 8 + chunkLength > bytes.byteLength) {
       throw new Error("GLB_INVALID_CHUNK_LENGTH: A GLB chunk extends beyond the declared file length.");
     }
+    if (chunkType === 0x004e4942) {
+      if (offset !== 20 + jsonLength) throw new Error("GLB_INVALID_BINARY_CHUNK_ORDER: The BIN chunk must immediately follow the JSON chunk.");
+      if (binaryChunkLength !== null) throw new Error("GLB_DUPLICATE_BINARY_CHUNK: The GLB contains more than one BIN chunk.");
+      binaryChunkLength = chunkLength;
+    }
     offset += 8 + chunkLength;
+  }
+
+  const buffers = document.buffers === undefined ? [] : document.buffers;
+  if (!Array.isArray(buffers)) throw new Error("GLB_INVALID_BUFFERS: The glTF buffers property must be an array.");
+  let embeddedBufferIndex = -1;
+  for (let index = 0; index < buffers.length; index++) {
+    const buffer = buffers[index];
+    if (!buffer || typeof buffer !== "object" || !Number.isSafeInteger(buffer.byteLength) || buffer.byteLength < 0) {
+      throw new Error("GLB_INVALID_BUFFER_LENGTH: Buffer " + index + " has no valid non-negative byteLength.");
+    }
+    if (buffer.uri !== undefined && typeof buffer.uri !== "string") {
+      throw new Error("GLB_INVALID_BUFFER_URI: Buffer " + index + " has an invalid URI.");
+    }
+    if (buffer.uri === undefined) {
+      if (index !== 0 || embeddedBufferIndex !== -1) {
+        throw new Error("GLB_INVALID_EMBEDDED_BUFFER: Only the first GLB buffer may be stored in the BIN chunk.");
+      }
+      embeddedBufferIndex = index;
+    }
+  }
+  if (embeddedBufferIndex !== -1) {
+    if (binaryChunkLength === null) throw new Error("GLB_MISSING_BINARY_CHUNK: Buffer 0 has no URI, but the GLB contains no BIN chunk.");
+    const expectedLength = buffers[embeddedBufferIndex].byteLength;
+    if (expectedLength > binaryChunkLength || binaryChunkLength - expectedLength > 3) {
+      throw new Error("GLB_BUFFER_LENGTH_MISMATCH: Buffer 0 declares " + expectedLength + " bytes, but its BIN chunk contains " + binaryChunkLength + " bytes.");
+    }
+  } else if (binaryChunkLength !== null) {
+    throw new Error("GLB_UNEXPECTED_BINARY_CHUNK: The GLB contains a BIN chunk but no embedded buffer references it.");
+  }
+
+  const bufferViews = document.bufferViews === undefined ? [] : document.bufferViews;
+  if (!Array.isArray(bufferViews)) throw new Error("GLB_INVALID_BUFFER_VIEWS: The glTF bufferViews property must be an array.");
+  for (let index = 0; index < bufferViews.length; index++) {
+    const bufferView = bufferViews[index];
+    const bufferIndex = bufferView?.buffer;
+    const byteOffset = bufferView?.byteOffset === undefined ? 0 : bufferView.byteOffset;
+    const byteLength = bufferView?.byteLength;
+    if (!Number.isSafeInteger(bufferIndex) || bufferIndex < 0 || bufferIndex >= buffers.length ||
+        !Number.isSafeInteger(byteOffset) || byteOffset < 0 ||
+        !Number.isSafeInteger(byteLength) || byteLength < 0) {
+      throw new Error("GLB_INVALID_BUFFER_VIEW: Buffer view " + index + " has invalid buffer, byteOffset or byteLength values.");
+    }
+    if (byteOffset + byteLength > buffers[bufferIndex].byteLength) {
+      throw new Error("GLB_BUFFER_VIEW_OUT_OF_RANGE: Buffer view " + index + " extends beyond buffer " + bufferIndex + ".");
+    }
   }
   return { byteLength: bytes.byteLength, version, jsonLength };
 }
@@ -191,7 +244,7 @@ async function fetchApprovedAsset(value, request) {
     headers.set("Content-Type", MODEL_TYPES.get(assetExtension(current)) || "application/octet-stream");
     headers.set("Cache-Control", "public, max-age=3600");
     headers.set("X-Content-Type-Options", "nosniff");
-    headers.set("X-SMA-Asset-Proxy", "2026-12-08-glb-validation-1");
+    headers.set("X-SMA-Asset-Proxy", "2026-12-09-glb-buffer-validation-1");
     return new Response(isGlb ? body : limitedBody(body), { status: isGlb ? 200 : response.status, headers });
   }
   throw new Error("Unable to retrieve model asset.");
