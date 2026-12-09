@@ -134,10 +134,11 @@ function validateGlbBuffer(value) {
       throw new Error("GLB_INVALID_BUFFER_URI: Buffer " + index + " has an invalid URI.");
     }
     if (buffer.uri === undefined) {
-      if (index !== 0 || embeddedBufferIndex !== -1) {
-        throw new Error("GLB_INVALID_EMBEDDED_BUFFER: Only the first GLB buffer may be stored in the BIN chunk.");
+      if (index === 0) {
+        embeddedBufferIndex = index;
+      } else if (buffer.extensions?.EXT_meshopt_compression?.fallback !== true) {
+        throw new Error("GLB_INVALID_EMBEDDED_BUFFER: A URI-less buffer after buffer 0 must be a declared Meshopt fallback buffer.");
       }
-      embeddedBufferIndex = index;
     }
   }
   if (embeddedBufferIndex !== -1) {
@@ -157,6 +158,7 @@ function validateGlbBuffer(value) {
     const bufferIndex = bufferView?.buffer;
     const byteOffset = bufferView?.byteOffset === undefined ? 0 : bufferView.byteOffset;
     const byteLength = bufferView?.byteLength;
+    const meshopt = bufferView?.extensions?.EXT_meshopt_compression;
     if (!Number.isSafeInteger(bufferIndex) || bufferIndex < 0 || bufferIndex >= buffers.length ||
         !Number.isSafeInteger(byteOffset) || byteOffset < 0 ||
         !Number.isSafeInteger(byteLength) || byteLength < 0) {
@@ -164,6 +166,35 @@ function validateGlbBuffer(value) {
     }
     if (byteOffset + byteLength > buffers[bufferIndex].byteLength) {
       throw new Error("GLB_BUFFER_VIEW_OUT_OF_RANGE: Buffer view " + index + " extends beyond buffer " + bufferIndex + ".");
+    }
+    if (buffers[bufferIndex].uri === undefined && bufferIndex > 0 && !meshopt) {
+      throw new Error("GLB_UNREFERENCED_MESHOPT_FALLBACK: A Meshopt fallback buffer is referenced by a view without a compression extension.");
+    }
+    if (meshopt !== undefined) {
+      const compressedBuffer = meshopt.buffer;
+      const compressedOffset = meshopt.byteOffset === undefined ? 0 : meshopt.byteOffset;
+      const compressedLength = meshopt.byteLength;
+      const stride = meshopt.byteStride;
+      const count = meshopt.count;
+      if (!Number.isSafeInteger(compressedBuffer) || compressedBuffer < 0 || compressedBuffer >= buffers.length ||
+          !Number.isSafeInteger(compressedOffset) || compressedOffset < 0 ||
+          !Number.isSafeInteger(compressedLength) || compressedLength <= 0 ||
+          !Number.isSafeInteger(stride) || stride <= 0 ||
+          !Number.isSafeInteger(count) || count <= 0) {
+        throw new Error("GLB_INVALID_MESHOPT_VIEW: Meshopt buffer view " + index + " has invalid buffer, offset, length, stride or count values.");
+      }
+      if (!["ATTRIBUTES", "TRIANGLES", "INDICES"].includes(meshopt.mode)) {
+        throw new Error("GLB_INVALID_MESHOPT_MODE: Meshopt buffer view " + index + " has an unsupported mode.");
+      }
+      if (meshopt.filter !== undefined && (!["NONE", "OCTAHEDRAL", "QUATERNION", "EXPONENTIAL", "COLOR"].includes(meshopt.filter) || meshopt.mode !== "ATTRIBUTES")) {
+        throw new Error("GLB_INVALID_MESHOPT_FILTER: Meshopt buffer view " + index + " has an invalid filter for its mode.");
+      }
+      if (count * stride !== byteLength) {
+        throw new Error("GLB_MESHOPT_OUTPUT_LENGTH_MISMATCH: Meshopt buffer view " + index + " declares " + count + " elements of " + stride + " bytes, but the parent view declares " + byteLength + " bytes.");
+      }
+      if (compressedOffset + compressedLength > buffers[compressedBuffer].byteLength) {
+        throw new Error("GLB_MESHOPT_BUFFER_VIEW_OUT_OF_RANGE: Meshopt buffer view " + index + " extends beyond compressed buffer " + compressedBuffer + ".");
+      }
     }
   }
   return { byteLength: bytes.byteLength, version, jsonLength };
