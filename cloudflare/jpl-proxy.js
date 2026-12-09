@@ -186,8 +186,29 @@ function validateGlbBuffer(value) {
       if (!["ATTRIBUTES", "TRIANGLES", "INDICES"].includes(meshopt.mode)) {
         throw new Error("GLB_INVALID_MESHOPT_MODE: Meshopt buffer view " + index + " has an unsupported mode.");
       }
-      if (meshopt.filter !== undefined && (!["NONE", "OCTAHEDRAL", "QUATERNION", "EXPONENTIAL", "COLOR"].includes(meshopt.filter) || meshopt.mode !== "ATTRIBUTES")) {
+      // EXT_meshopt_compression permits the four EXT filters. TRIANGLES and
+      // INDICES may explicitly declare filter NONE; they must not use an
+      // attribute post-decompression filter.
+      const filter = meshopt.filter === undefined ? "NONE" : meshopt.filter;
+      if (!["NONE", "OCTAHEDRAL", "QUATERNION", "EXPONENTIAL"].includes(filter) ||
+          ((meshopt.mode === "TRIANGLES" || meshopt.mode === "INDICES") && filter !== "NONE")) {
         throw new Error("GLB_INVALID_MESHOPT_FILTER: Meshopt buffer view " + index + " has an invalid filter for its mode.");
+      }
+      if (meshopt.mode === "ATTRIBUTES") {
+        if (stride < 4 || stride > 256 || stride % 4 !== 0) {
+          throw new Error("GLB_INVALID_MESHOPT_STRIDE: Attribute buffer view " + index + " must use a stride divisible by 4 and no greater than 256.");
+        }
+        if ((filter === "OCTAHEDRAL" && stride !== 4 && stride !== 8) ||
+            (filter === "QUATERNION" && stride !== 8) ||
+            (filter === "EXPONENTIAL" && stride % 4 !== 0)) {
+          throw new Error("GLB_INVALID_MESHOPT_FILTER_STRIDE: Meshopt buffer view " + index + " has a stride incompatible with filter " + filter + ".");
+        }
+      } else if ((stride !== 2 && stride !== 4) ||
+          (meshopt.mode === "TRIANGLES" && count % 3 !== 0)) {
+        throw new Error("GLB_INVALID_MESHOPT_LAYOUT: Meshopt " + meshopt.mode + " buffer view " + index + " has an invalid stride or element count.");
+      }
+      if (bufferView.byteStride !== undefined && bufferView.byteStride !== stride) {
+        throw new Error("GLB_MESHOPT_STRIDE_MISMATCH: Meshopt buffer view " + index + " has conflicting parent and extension byteStride values.");
       }
       if (count * stride !== byteLength) {
         throw new Error("GLB_MESHOPT_OUTPUT_LENGTH_MISMATCH: Meshopt buffer view " + index + " declares " + count + " elements of " + stride + " bytes, but the parent view declares " + byteLength + " bytes.");
@@ -275,7 +296,7 @@ async function fetchApprovedAsset(value, request) {
     headers.set("Content-Type", MODEL_TYPES.get(assetExtension(current)) || "application/octet-stream");
     headers.set("Cache-Control", "public, max-age=3600");
     headers.set("X-Content-Type-Options", "nosniff");
-    headers.set("X-SMA-Asset-Proxy", "2026-12-09-glb-buffer-validation-1");
+    headers.set("X-SMA-Asset-Proxy", "2026-12-09-glb-meshopt-filter-validation-2");
     return new Response(isGlb ? body : limitedBody(body), { status: isGlb ? 200 : response.status, headers });
   }
   throw new Error("Unable to retrieve model asset.");

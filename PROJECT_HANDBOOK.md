@@ -648,3 +648,30 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - GitHub Pages deployment and the actual rendered site could not be independently verified through the available web retrieval interface in this session.
 - The 11 Space Radar moon model URLs are indexed and covered by repository regression checks, but an actual browser render of all 11 live assets has not yet been confirmed. Do not claim that every preview is fixed until those assets are opened in the published site and render successfully.
 - The live source GLB JSON/extension usage has not been directly inspected. A green CI result and a successful Worker deployment do not replace this browser verification.
+
+
+
+## Meshopt filter validation correction — 9 December 2026
+
+### Reported regression
+- After Worker version 35 was deployed, Space Radar moon previews returned HTTP 502 with `GLB_INVALID_MESHOPT_FILTER`.
+- The current validator incorrectly rejected every explicitly supplied filter whenever the compression mode was not `ATTRIBUTES`. The EXT specification allows `filter: "NONE"` to be explicitly present for `TRIANGLES` and `INDICES`; only non-NONE attribute filters are forbidden for those modes.
+- The previous validator also admitted `COLOR` as an `EXT_meshopt_compression` filter. COLOR belongs to the newer KHR extension, not the EXT extension used by this validator. This validator must not silently conflate the two extension identifiers.
+- The precise filter/mode tuple in the live moon GLB JSON has not been independently retrieved in this session. The reported error is consistent with the validator's over-restrictive handling of explicit `NONE` on triangle/index streams, but that exact source tuple remains unconfirmed.
+
+### Corrective implementation
+- Treat an omitted EXT filter as `NONE`.
+- Accept only `NONE`, `OCTAHEDRAL`, `QUATERNION` and `EXPONENTIAL` for `EXT_meshopt_compression`.
+- Permit `NONE` for all three modes; permit the three non-NONE filters only for `ATTRIBUTES`.
+- Validate mode-specific stride/count constraints and the attribute-filter stride constraints from the Khronos EXT specification.
+- Check that a parent bufferView `byteStride`, when present, matches the extension's declared stride.
+- Add regression cases for explicit `NONE` with `TRIANGLES` and `INDICES`, invalid non-NONE triangle filters, KHR-only `COLOR` mistakenly used in EXT, and incompatible quaternion stride.
+- Update the Worker diagnostic marker to `2026-12-09-glb-meshopt-filter-validation-2`.
+- BOGY diary context was searched in the personal Library. The standing principles remain: preserve original geometry, do not invent topology, and verify CI and live deployment separately. The diary was not edited or synchronized.
+
+### Repository and deployment status
+- Inspected current `main`: `4494c71ab5a17105fcc6d1c5ec3f898c28749648`.
+- Backup branch: `backup/before-meshopt-filter-validation-fix-2026-12-09`.
+- Implementation branch: `fix/meshopt-filter-validation-2026-12-09`.
+- The previous Worker version 35 is still live until the corrected implementation passes CI and a new Worker version is deployed.
+- Live visual verification of the 11 moon models remains pending. Do not claim the issue is resolved until the corrected Worker is live and the proxy/browser checks succeed.

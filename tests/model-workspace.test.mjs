@@ -525,7 +525,7 @@ test("Space Radar map moon assets are GLB files and the Worker validates the bin
   assert.match(proxy, /if \(range && !isGlb\) upstreamHeaders\.Range = range/);
   assert.match(proxy, /validateGlbBuffer\(bytes\)/);
   assert.match(proxy, /status: 502/);
-  assert.match(proxy, /2026-12-09-glb-buffer-validation-1/);
+  assert.match(proxy, /2026-12-09-glb-meshopt-filter-validation-2/);
   assert.match(worker, /Access-Control-Expose-Headers/);
 });
 
@@ -634,6 +634,34 @@ test("Space Radar GLB validator checks Meshopt compressed ranges and supports fa
     }]
   };
   assert.doesNotThrow(() => validate(makeGlb(validMeshopt, new Uint8Array([1, 2, 3, 4]))));
+
+  // EXT_meshopt_compression explicitly permits filter NONE on triangle and
+  // arbitrary-index streams. The validator must not reject that legal form.
+  const trianglesWithExplicitNone = structuredClone(validMeshopt);
+  trianglesWithExplicitNone.buffers[1].byteLength = 6;
+  trianglesWithExplicitNone.bufferViews[0].byteLength = 6;
+  trianglesWithExplicitNone.bufferViews[0].extensions.EXT_meshopt_compression = {
+    buffer: 0, byteOffset: 0, byteLength: 4,
+    byteStride: 2, count: 3, mode: "TRIANGLES", filter: "NONE"
+  };
+  assert.doesNotThrow(() => validate(makeGlb(trianglesWithExplicitNone, new Uint8Array([1, 2, 3, 4]))));
+
+  const indicesWithExplicitNone = structuredClone(trianglesWithExplicitNone);
+  indicesWithExplicitNone.bufferViews[0].extensions.EXT_meshopt_compression.mode = "INDICES";
+  assert.doesNotThrow(() => validate(makeGlb(indicesWithExplicitNone, new Uint8Array([1, 2, 3, 4]))));
+
+  const trianglesWithAttributeFilter = structuredClone(trianglesWithExplicitNone);
+  trianglesWithAttributeFilter.bufferViews[0].extensions.EXT_meshopt_compression.filter = "OCTAHEDRAL";
+  assert.throws(() => validate(makeGlb(trianglesWithAttributeFilter, new Uint8Array([1, 2, 3, 4]))), /GLB_INVALID_MESHOPT_FILTER/);
+
+  const attributesWithExtUnsupportedColorFilter = structuredClone(validMeshopt);
+  attributesWithExtUnsupportedColorFilter.bufferViews[0].extensions.EXT_meshopt_compression.filter = "COLOR";
+  assert.throws(() => validate(makeGlb(attributesWithExtUnsupportedColorFilter, new Uint8Array([1, 2, 3, 4]))), /GLB_INVALID_MESHOPT_FILTER/);
+
+  const quaternionWithWrongStride = structuredClone(validMeshopt);
+  quaternionWithWrongStride.bufferViews[0].extensions.EXT_meshopt_compression.filter = "QUATERNION";
+  assert.throws(() => validate(makeGlb(quaternionWithWrongStride, new Uint8Array([1, 2, 3, 4]))), /GLB_INVALID_MESHOPT_FILTER_STRIDE/);
+
   const invalidRange = structuredClone(validMeshopt);
   invalidRange.bufferViews[0].extensions.EXT_meshopt_compression.byteLength = 8;
   assert.throws(() => validate(makeGlb(invalidRange, new Uint8Array([1, 2, 3, 4]))), /GLB_MESHOPT_BUFFER_VIEW_OUT_OF_RANGE/);
