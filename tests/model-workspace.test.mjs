@@ -591,7 +591,7 @@ test("Space Radar GLB validation checks embedded buffer and buffer-view bounds",
 
 test("Space Radar detail preview reports viewer parse failures even when the proxy returns HTTP 200", () => {
   const app = read("app.js");
-  assert.match(app, /response\\.headers\\.get\\("X-SMA-Asset-Proxy"\\)/);
+  assert.match(app, /response\.headers\.get\("X-SMA-Asset-Proxy"\)/);
   assert.match(app, /proxy returned HTTP 200, but the 3D viewer could not parse the GLB data/);
   assert.match(app, /Check the source buffer lengths, buffer views and glTF extensions/);
 });
