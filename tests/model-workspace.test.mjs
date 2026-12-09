@@ -526,6 +526,7 @@ test("Space Radar map moon assets are GLB files and the Worker validates the bin
   assert.match(proxy, /validateGlbBuffer\(bytes\)/);
   assert.match(proxy, /status: 502/);
   assert.match(proxy, /2026-12-09-glb-buffer-validation-1/);
+  assert.match(proxy, /Access-Control-Expose-Headers/);
 });
 
 test("remote preview errors preserve the Cloudflare proxy's GLB validation diagnostic", () => {
