@@ -682,7 +682,7 @@ test("Space Radar model-viewer enables the Meshopt decoder before app creates pr
   const configScript = html.indexOf('config.js?v=20261125-3');
   const app = html.indexOf("app.js?v=20261209-meshopt-decoder-130-1");
   assert.ok(config >= 0 && configScript > config && app > configScript, "Meshopt decoder must be configured before config.js and app.js can load/create model-viewer elements");
-  assert.match(html, /meshoptimizer@0\.25\.0\/meshopt_decoder\.js/);
+  assert.match(html, /meshoptimizer@1\\.3\\.0\\/meshopt_decoder\\.cjs/);
 });
 
 test("Space Radar detail preview reports viewer parse failures even when the proxy returns HTTP 200", () => {
