@@ -421,6 +421,15 @@ test("binary STL cleanup removes only zero-area triangles and rewrites the binar
  assert.throws(()=>utils.removeDegenerateBinaryStlTriangles(new ArrayBuffer(80)),/84-byte header/);
 });
 
+test("GLB previews use the pinned Meshopt decoder matching the site-wide decoder version",()=>{
+  const html=read("index.html");
+  const app=read("app.js");
+  assert.ok(html.includes('https://cdn.jsdelivr.net/npm/meshoptimizer@0.25.0/meshopt_decoder.js'));
+  assert.ok(app.includes('https://cdn.jsdelivr.net/npm/meshoptimizer@0.25.0/meshopt_decoder.module.js'));
+  assert.ok(app.includes('loader.setMeshoptDecoder(L.MeshoptDecoder)'));
+  assert.doesNotMatch(app,/examples\\/jsm\\/libs\\/meshopt_decoder\\.module\\.js/);
+});
+
 test("runtime assets retain their independent cache keys after the moon resolver repair",()=>{
  const index=read("index.html");
  const app=read("app.js");
