@@ -697,3 +697,23 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - The live source GLB JSON has not been independently retrieved, so the exact filter/mode tuple in the original failing source remains unconfirmed. The deployed Worker now implements the corrected EXT rules and is ready for that browser verification.
 - The separate BOGY Library diary was not edited or synchronized by this documentation follow-up.
 - The PR process attestation was aligned with the repository's exact mandatory checklist wording before merge.
+
+## Atlas GLB Meshopt decoder compatibility — 9 December 2026
+
+### User report and diagnosis
+- The Atlas moon preview still failed after the Worker filter-validation fix, with the exact browser error `Malformed buffer data: -1`.
+- This message is thrown by the Meshopt decoder when its decompression routine rejects the compressed byte stream. It is not the Worker’s `GLB_INVALID_MESHOPT_FILTER` validation error and is not evidence that the GLB header or BIN chunk is truncated.
+- The site was using two different decoder builds: the `<model-viewer>` integration was pinned to `meshoptimizer@0.25.0`, while the custom Three.js detail viewer loaded the older Meshopt decoder bundled with `three@0.170.0`. That decoder-version split is a plausible compatibility cause for a compressed source asset; the exact Atlas compressed stream and encoder version could not be retrieved independently in this session, so this remains a strong hypothesis pending browser verification.
+
+### Scoped implementation
+- Change only the custom GLTFLoader detail viewer to load the ESM decoder from `https://cdn.jsdelivr.net/npm/meshoptimizer@0.25.0/meshopt_decoder.module.js`, matching the version already configured for `<model-viewer>`.
+- Keep Three.js at `0.170.0`; no unrelated library upgrade or geometry conversion is introduced.
+- Update the `app.js` cache-busting query string so browsers do not reuse the previous decoder import.
+- Add a regression test asserting both viewer integrations use the same pinned Meshopt decoder version and that the detail viewer no longer imports the Three.js-bundled decoder.
+
+### Verification status
+- Regression test added; automated CI and a live Atlas preview check are pending.
+- Direct retrieval of `https://www.spaceradar.ai/models/moon-atlas.glb` was blocked from the available inspection environment, so the exact GLB extension metadata and compressed stream could not be decoded offline.
+- The BOGY Library diary was searched. It emphasizes verifying original source geometry and not inventing or altering topology. No diary file was changed.
+- Backup branch: `backup/before-atlas-meshopt-decoder-update-2026-12-09` (inspected main `f58c4dc60d65114c8d7e9b26115fdfa6e65d447e`).
+- Implementation branch: `fix/atlas-meshopt-decoder-version-2026-12-09`.
