@@ -636,3 +636,11 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Safety branch: `backup/before-spaceradar-buffer-validation-2026-12-09`, created from inspected `main` commit `3b05c09158ca685d53067108744f108353a921be`.
 - Implementation branch: `fix/spaceradar-buffer-validation-2026-12-09`.
 - Automated tests, PR checks, live GLB source verification, Cloudflare Worker upload/deployment and post-deployment preview checks remain pending. Do not claim the moon previews are fixed until these checks pass and the deployed models are tested.
+
+
+### Meshopt compatibility finding — 9 December 2026
+- The exact error text `Malformed buffer data: -1` is emitted by the Meshopt decoder when its decode routine returns a non-zero error code. The current `<model-viewer>` documentation states that Meshopt support exists but is not enabled by default; it requires `ModelViewerElement.meshoptDecoderLocation` to be set before the first viewer element is created.
+- The current SPACEMESHER page created `<model-viewer>` elements dynamically but did not set `meshoptDecoderLocation`. This is a concrete viewer-configuration defect and a likely explanation if the Space Radar moon GLBs use `EXT_meshopt_compression`. The source GLB JSON has not yet been inspected directly, so do not claim that extension use is confirmed until the live asset is checked.
+- Configure a pinned compatible Meshopt decoder (`meshoptimizer@0.25.0/meshopt_decoder.js`) in `index.html` after `config.js` and before `app.js`, so the setting exists before the application creates a `<model-viewer>` element.
+- The Worker validation also checks `EXT_meshopt_compression` metadata and compressed byte ranges. It explicitly allows the extension's declared fallback-buffer pattern rather than treating every URI-less buffer after buffer 0 as invalid.
+- Add regression tests for decoder configuration order, Meshopt compressed-range bounds and valid fallback-buffer structure. Actual loading of all 11 live moon assets remains a post-deployment requirement.
