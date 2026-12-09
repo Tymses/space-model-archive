@@ -717,3 +717,24 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - The BOGY Library diary was searched. It emphasizes verifying original source geometry and not inventing or altering topology. No diary file was changed.
 - Backup branch: `backup/before-atlas-meshopt-decoder-update-2026-12-09` (inspected main `f58c4dc60d65114c8d7e9b26115fdfa6e65d447e`).
 - Implementation branch: `fix/atlas-meshopt-decoder-version-2026-12-09`.
+
+
+## Space Radar GLB decoder compatibility correction — 9 December 2026
+
+### Source investigation and diagnosis
+- The public Space Radar asset-pack page explicitly identifies its downloadable spacecraft GLBs as glTF 2.0 binaries using `EXT_meshopt_compression`; it distinguishes these from the separately listed relief/colour maps, which are image assets and do not use the GLB Meshopt decoder.
+- The upstream `Sara-Managed-Projects/space-radar` source repository was inspected. Its `scripts/meshopt_encode.mjs` documents its custom EXT encoder as version 0 and says its output is decoded by the project's own `site/vendor/meshopt_decoder.module.js`. That vendored decoder identifies itself as built from meshoptimizer 1.1, and `tests/test_meshopt_encode.mjs` round-trips the encoder output with that decoder.
+- SPACEMESHER had pinned meshoptimizer 0.25.0 in both its Three.js GLTFLoader path and its model-viewer decoder configuration. The previous PR #48 aligned two local viewer paths with each other, but did not align their decoder generation with the upstream Space Radar decoder used to test the asset encoder. This is the first source-backed compatibility mismatch found that explains why the same Meshopt decode error persisted across the Space Radar GLB assets.
+- The source repository and its encoder/decoder contract were inspected, but the live source GLB binary itself could not be downloaded in this session. Therefore the mismatch is a strongly supported root cause, not a byte-for-byte reproduction of a specific failing model.
+
+### Corrective implementation
+- Upgrade both viewer integrations to the same pinned `meshoptimizer@1.3.0` decoder generation: `meshopt_decoder.cjs` for the model-viewer script configuration and `meshopt_decoder.mjs` for the Three.js ESM import.
+- Preserve Three.js 0.170.0 and the existing Worker validation behavior; no source geometry is rewritten or converted.
+- Bust the app cache and update regression assertions so the project cannot silently revert to 0.25.0 or mix decoder generations again.
+
+### Verification and limits
+- Automated regression checks are added/updated; fresh GitHub Actions results are required before merge.
+- The upstream asset-pack page, encoder source, decoder build identifier and upstream round-trip test were inspected. No direct binary render test of every live Space Radar model was available in this session.
+- Space Radar's relief and colour map images are separate from its Meshopt-compressed GLB models; this fix addresses the GLB decode failure only.
+- Backup branch: `backup/before-spaceradar-meshopt-13-fix-2026-12-09`, created from inspected main `bcb3cc45200770f1c2e6da656163bdb7f9614cb6`.
+- Implementation branch: `fix/spaceradar-meshopt-13-2026-12-09`.
