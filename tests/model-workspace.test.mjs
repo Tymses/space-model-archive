@@ -535,6 +535,67 @@ test("remote preview errors preserve the Cloudflare proxy's GLB validation diagn
   assert.match(app, /Asset proxy returned HTTP/);
 });
 
+test("Space Radar GLB validation checks embedded buffer and buffer-view bounds", () => {
+  const worker = read("cloudflare/jpl-proxy.js");
+  const start = worker.indexOf("function validateGlbBuffer(");
+  const end = worker.indexOf("\\nfunction limitedBody", start);
+  assert.ok(start >= 0 && end > start, "GLB validator must be present");
+  const validate = new Function(worker.slice(start, end) + "\\nreturn validateGlbBuffer;")();
+  const encoder = new TextEncoder();
+
+  function makeGlb(document, binaryBytes) {
+    const json = encoder.encode(JSON.stringify(document));
+    const jsonLength = Math.ceil(json.length / 4) * 4;
+    const hasBinary = binaryBytes !== null;
+    const binaryLength = hasBinary ? Math.ceil(binaryBytes.length / 4) * 4 : 0;
+    const totalLength = 12 + 8 + jsonLength + (hasBinary ? 8 + binaryLength : 0);
+    const bytes = new Uint8Array(totalLength);
+    const view = new DataView(bytes.buffer);
+    view.setUint32(0, 0x46546c67, true);
+    view.setUint32(4, 2, true);
+    view.setUint32(8, totalLength, true);
+    view.setUint32(12, jsonLength, true);
+    view.setUint32(16, 0x4e4f534a, true);
+    bytes.fill(0x20, 20, 20 + jsonLength);
+    bytes.set(json, 20);
+    if (hasBinary) {
+      const offset = 20 + jsonLength;
+      view.setUint32(offset, binaryLength, true);
+      view.setUint32(offset + 4, 0x004e4942, true);
+      bytes.set(binaryBytes, offset + 8);
+    }
+    return bytes;
+  }
+
+  const validDocument = {
+    asset: { version: "2.0" },
+    buffers: [{ byteLength: 4 }],
+    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 4 }]
+  };
+  assert.doesNotThrow(() => validate(makeGlb(validDocument, new Uint8Array([1, 2, 3, 4]))));
+  assert.throws(() => validate(makeGlb(validDocument, null)), /GLB_MISSING_BINARY_CHUNK/);
+  assert.throws(() => validate(makeGlb({
+    asset: { version: "2.0" }, buffers: [{ byteLength: 8 }]
+  }, new Uint8Array([1, 2, 3, 4])), /GLB_BUFFER_LENGTH_MISMATCH/);
+  assert.throws(() => validate(makeGlb({
+    asset: { version: "2.0" },
+    buffers: [{ byteLength: 4 }],
+    bufferViews: [{ buffer: 0, byteOffset: 2, byteLength: 4 }]
+  }, new Uint8Array([1, 2, 3, 4])), /GLB_BUFFER_VIEW_OUT_OF_RANGE/);
+  assert.throws(() => validate(makeGlb({
+    asset: { version: "2.0" },
+    buffers: [{ byteLength: 4 }],
+    bufferViews: [{ buffer: 1, byteOffset: 0, byteLength: 4 }]
+  }, new Uint8Array([1, 2, 3, 4])), /GLB_INVALID_BUFFER_VIEW/);
+});
+
+test("Space Radar detail preview reports viewer parse failures even when the proxy returns HTTP 200", () => {
+  const app = read("app.js");
+  assert.match(app, /response\\.headers\\.get\\("X-SMA-Asset-Proxy"\\)/);
+  assert.match(app, /proxy returned HTTP 200, but the 3D viewer could not parse the GLB data/);
+  assert.match(app, /Check the source buffer lengths, buffer views and glTF extensions/);
+});
+
 test("scaled STL export warns that some source models are view-only and may need slicer repair",()=>{
  const html=read("index.html");
  const start=html.indexOf('<div class="scaling-export-row">');
