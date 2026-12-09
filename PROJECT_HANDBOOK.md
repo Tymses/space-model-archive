@@ -696,3 +696,4 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - A direct live browser render of the 11 Space Radar moon GLBs could not be completed through the available connected interfaces. Do not claim all moon previews are visually verified until the published website is opened and each affected model renders successfully.
 - The live source GLB JSON has not been independently retrieved, so the exact filter/mode tuple in the original failing source remains unconfirmed. The deployed Worker now implements the corrected EXT rules and is ready for that browser verification.
 - The separate BOGY Library diary was not edited or synchronized by this documentation follow-up.
+- The PR process attestation was aligned with the repository's exact mandatory checklist wording before merge.
