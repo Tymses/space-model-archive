@@ -675,3 +675,24 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Implementation branch: `fix/meshopt-filter-validation-2026-12-09`.
 - The previous Worker version 35 is still live until the corrected implementation passes CI and a new Worker version is deployed.
 - Live visual verification of the 11 moon models remains pending. Do not claim the issue is resolved until the corrected Worker is live and the proxy/browser checks succeed.
+
+## Meshopt filter correction — deployment verification — 9 December 2026
+
+### Repository and CI
+- PR #46 was squash-merged into `main` as `c9af831e447ecb1a39b54728ad5cc111ddaa0188`.
+- PR-head CI passed all four checks: Catalogue Validation (`48263426513`), Model Workspace (`48263426581`), Catalogue Link Audit (`48263426577`) and Enforce Project Workflow (`48263426621`).
+- The correction accepts explicit `filter: "NONE"` for `TRIANGLES` and `INDICES`, restricts EXT filters to the EXT-defined set, and validates mode-specific stride/count combinations and parent stride consistency.
+
+### Cloudflare Worker deployment
+- Uploaded Worker source `cloudflare/jpl-proxy.js` from the merged `main` commit above (repository blob SHA `f364613e4d6232a852a9b034e253aff797bbb6bb`).
+- Created Worker version 36: `4ef02bc4-2e59-4d54-b69f-dbe545cebde7`.
+- Deployment `67c4b31d-8d17-462c-9dbf-006e75693dee` assigns version 36 to 100% of traffic.
+- Read-back confirmed the existing D1 binding `VIEW_COUNTER` and its database ID were preserved. Compatibility date `2026-11-24`, empty compatibility flags and `standard` usage model were preserved.
+- Previous production version 35: `beb8231b-0e02-44a5-ad53-ee44d2f8a19b`. This remains the rollback reference.
+
+### Remaining verification
+- PR-head tests passed, including the Meshopt filter regression cases.
+- Post-merge catalogue validation passed. The post-merge Model Workspace integration was still running when this record was prepared; its final result must be checked separately.
+- A direct live browser render of the 11 Space Radar moon GLBs could not be completed through the available connected interfaces. Do not claim all moon previews are visually verified until the published website is opened and each affected model renders successfully.
+- The live source GLB JSON has not been independently retrieved, so the exact filter/mode tuple in the original failing source remains unconfirmed. The deployed Worker now implements the corrected EXT rules and is ready for that browser verification.
+- The separate BOGY Library diary was not edited or synchronized by this documentation follow-up.
