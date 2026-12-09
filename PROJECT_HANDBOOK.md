@@ -635,7 +635,8 @@ This standing policy does not authorize merging when checks fail, the diff is un
 ### Verification status
 - Safety branch: `backup/before-spaceradar-buffer-validation-2026-12-09`, created from inspected `main` commit `3b05c09158ca685d53067108744f108353a921be`.
 - Implementation branch: `fix/spaceradar-buffer-validation-2026-12-09`.
-- Automated tests, PR checks, live GLB source verification, Cloudflare Worker upload/deployment and post-deployment preview checks remain pending. Do not claim the moon previews are fixed until these checks pass and the deployed models are tested.
+- As of implementation commit `29f2928c22460104dae6aaa9bc8ffdabab1fd2af`, all required PR checks passed: Model Workspace (run `48241694984`), Catalogue Validation (`48241695077`), Catalogue Link Audit (`48241695030`) and Enforce Project Workflow (`48241781877`). The full Chromium/native-Blender integration and binary STL comparison steps also completed successfully.
+- PR #44 remains open and has not been merged. Cloudflare Worker upload/deployment, direct inspection of the live moon GLB JSON/meshopt extensions, and post-deployment browser checks for all 11 moon models remain pending. Do not claim the moon previews are fixed until the new Worker is deployed and the actual assets load.
 
 
 ### Meshopt compatibility finding — 9 December 2026
@@ -644,3 +645,5 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Configure a pinned compatible Meshopt decoder (`meshoptimizer@0.25.0/meshopt_decoder.js`) in `index.html` after `config.js` and before `app.js`, so the setting exists before the application creates a `<model-viewer>` element.
 - The Worker validation also checks `EXT_meshopt_compression` metadata and compressed byte ranges. It explicitly allows the extension's declared fallback-buffer pattern rather than treating every URI-less buffer after buffer 0 as invalid.
 - Add regression tests for decoder configuration order, Meshopt compressed-range bounds and valid fallback-buffer structure. Actual loading of all 11 live moon assets remains a post-deployment requirement.
+
+- Verification update (9 Dec 2026): all required CI checks are green on `29f2928c22460104dae6aaa9bc8ffdabab1fd2af`; this handbook update itself creates a new PR head and must be rechecked before merge. No main-branch merge or Cloudflare deployment has been performed.
