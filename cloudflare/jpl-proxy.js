@@ -520,6 +520,7 @@ function cors(origin) {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Headers": "Accept, Content-Type",
+    "Access-Control-Expose-Headers": "X-SMA-Asset-Proxy, Content-Length, Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
