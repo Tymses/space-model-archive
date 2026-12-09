@@ -434,7 +434,7 @@ test("runtime assets retain their independent cache keys after the moon resolver
  const index=read("index.html");
  const app=read("app.js");
  const importer=read("vendor/blend-importer.js");
- assert.ok(index.includes('app.js?v=20261209-spaceradar-buffer-diagnostics-1'));
+ assert.ok(index.includes('app.js?v=20261209-meshopt-decoder-025-1'));
  assert.ok(app.includes('import("./vendor/blend-importer.js?v=20261208-blend-cache-fix-1")'));
  assert.ok(importer.includes('from "./blend-parser.js?v=20261208-blend-cache-fix-1"'));
 });
@@ -680,7 +680,7 @@ test("Space Radar model-viewer enables the Meshopt decoder before app creates pr
   const html = read("index.html");
   const config = html.indexOf("self.ModelViewerElement.meshoptDecoderLocation");
   const configScript = html.indexOf('config.js?v=20261125-3');
-  const app = html.indexOf("app.js?v=20261209-spaceradar-buffer-diagnostics-1");
+  const app = html.indexOf("app.js?v=20261209-meshopt-decoder-025-1");
   assert.ok(config >= 0 && configScript > config && app > configScript, "Meshopt decoder must be configured before config.js and app.js can load/create model-viewer elements");
   assert.match(html, /meshoptimizer@0\.25\.0\/meshopt_decoder\.js/);
 });
