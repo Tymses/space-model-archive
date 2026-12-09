@@ -538,9 +538,9 @@ test("remote preview errors preserve the Cloudflare proxy's GLB validation diagn
 test("Space Radar GLB validation checks embedded buffer and buffer-view bounds", () => {
   const worker = read("cloudflare/jpl-proxy.js");
   const start = worker.indexOf("function validateGlbBuffer(");
-  const end = worker.indexOf("\\nfunction limitedBody", start);
+  const end = worker.indexOf("\nfunction limitedBody", start);
   assert.ok(start >= 0 && end > start, "GLB validator must be present");
-  const validate = new Function(worker.slice(start, end) + "\\nreturn validateGlbBuffer;")();
+  const validate = new Function(worker.slice(start, end) + "\nreturn validateGlbBuffer;")();
   const encoder = new TextEncoder();
 
   function makeGlb(document, binaryBytes) {
