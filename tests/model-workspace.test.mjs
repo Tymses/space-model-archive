@@ -534,3 +534,16 @@ test("remote preview errors preserve the Cloudflare proxy's GLB validation diagn
   assert.match(app, /viewer\.addEventListener\("error"/);
   assert.match(app, /Asset proxy returned HTTP/);
 });
+
+test("scaled STL export warns that some source models are view-only and may need slicer repair",()=>{
+ const html=read("index.html");
+ const start=html.indexOf('<div class="scaling-export-row">');
+ const end=html.indexOf("</div>",start);
+ assert.ok(start>=0&&end>start,"scaled STL export row must exist");
+ const row=html.slice(start,end);
+ assert.ok(row.includes('id="scaling-download-scaled"'));
+ assert.ok(row.includes("Exports the selected scale as a binary STL in millimetres."));
+ assert.ok(row.includes("Some original models are intended for viewing only."));
+ assert.ok(row.includes("“Fix Model” in your slicer"));
+ assert.ok(row.includes('class="scaling-export-note"'));
+});
