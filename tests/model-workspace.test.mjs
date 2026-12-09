@@ -589,6 +589,63 @@ test("Space Radar GLB validation checks embedded buffer and buffer-view bounds",
   }, new Uint8Array([1, 2, 3, 4]))), /GLB_INVALID_BUFFER_VIEW/);
 });
 
+
+test("Space Radar GLB validator checks Meshopt compressed ranges and supports fallback buffers", () => {
+  const worker = read("cloudflare/jpl-proxy.js");
+  const start = worker.indexOf("function validateGlbBuffer(");
+  const end = worker.indexOf("\nfunction limitedBody", start);
+  const validate = new Function(worker.slice(start, end) + "\nreturn validateGlbBuffer;")();
+  const encoder = new TextEncoder();
+
+  function makeGlb(document, binaryBytes) {
+    const json = encoder.encode(JSON.stringify(document));
+    const jsonLength = Math.ceil(json.length / 4) * 4;
+    const binaryLength = Math.ceil(binaryBytes.length / 4) * 4;
+    const totalLength = 12 + 8 + jsonLength + 8 + binaryLength;
+    const bytes = new Uint8Array(totalLength);
+    const view = new DataView(bytes.buffer);
+    view.setUint32(0, 0x46546c67, true);
+    view.setUint32(4, 2, true);
+    view.setUint32(8, totalLength, true);
+    view.setUint32(12, jsonLength, true);
+    view.setUint32(16, 0x4e4f534a, true);
+    bytes.fill(0x20, 20, 20 + jsonLength);
+    bytes.set(json, 20);
+    const offset = 20 + jsonLength;
+    view.setUint32(offset, binaryLength, true);
+    view.setUint32(offset + 4, 0x004e4942, true);
+    bytes.set(binaryBytes, offset + 8);
+    return bytes;
+  }
+
+  const validMeshopt = {
+    asset: { version: "2.0" },
+    buffers: [
+      { byteLength: 4 },
+      { byteLength: 8, extensions: { EXT_meshopt_compression: { fallback: true } } }
+    ],
+    bufferViews: [{
+      buffer: 1, byteOffset: 0, byteLength: 8,
+      extensions: { EXT_meshopt_compression: {
+        buffer: 0, byteOffset: 0, byteLength: 4,
+        byteStride: 4, count: 2, mode: "ATTRIBUTES"
+      } }
+    }]
+  };
+  assert.doesNotThrow(() => validate(makeGlb(validMeshopt, new Uint8Array([1, 2, 3, 4]))));
+  const invalidRange = structuredClone(validMeshopt);
+  invalidRange.bufferViews[0].extensions.EXT_meshopt_compression.byteLength = 8;
+  assert.throws(() => validate(makeGlb(invalidRange, new Uint8Array([1, 2, 3, 4]))), /GLB_MESHOPT_BUFFER_VIEW_OUT_OF_RANGE/);
+});
+
+test("Space Radar model-viewer enables the Meshopt decoder before app creates preview elements", () => {
+  const html = read("index.html");
+  const config = html.indexOf("self.ModelViewerElement.meshoptDecoderLocation");
+  const app = html.indexOf("app.js?v=20261209-spaceradar-buffer-diagnostics-1");
+  assert.ok(config >= 0 && app > config, "Meshopt decoder must be configured before app.js creates model-viewer elements");
+  assert.match(html, /meshoptimizer@0\.25\.0\/meshopt_decoder\.js/);
+});
+
 test("Space Radar detail preview reports viewer parse failures even when the proxy returns HTTP 200", () => {
   const app = read("app.js");
   assert.match(app, /response\.headers\.get\("X-SMA-Asset-Proxy"\)/);
