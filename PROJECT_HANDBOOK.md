@@ -612,3 +612,27 @@ This standing policy does not authorize merging when checks fail, the diff is un
 ### Verification status
 - The original PR-head checks passed before conflict resolution, but they do not validate this rebased result. Fresh pull-request CI must pass before merging.
 - The regression test is added; no local repository shell or browser session was used. Manual desktop/mobile review remains separate from automated CI.
+
+
+## Space Radar GLB internal buffer validation — 9 December 2026
+
+### Follow-up diagnosis
+- Re-read the current handbook, README, current `main`, the complete Space Radar Worker validation path, the detail-viewer error handler, the 11-record Space Radar moon index and the existing model-workspace regression tests.
+- Current `main` before this follow-up: `3b05c09158ca685d53067108744f108353a921be`. The previous Space Radar implementation remains in `main`; the old `fix/spaceradar-glb-validation-2026-12-08` branch is diverged and must not be merged wholesale.
+- Cloudflare confirms that Worker version 34 (`ebf9b6d1-a155-4a09-a086-8c8bc3468ffb`) is serving 100% of traffic. Recent telemetry shows successful HTTP 200 responses for Space Radar moon GLBs including Atlas and Hyperion through this version. This proves that the previous container-level validation passed those responses; it does not prove that the GLTF viewer can consume their internal buffer metadata.
+- The previous validator checked the GLB header, declared file length, JSON chunk and overall chunk boundaries. It did not compare `buffers[0].byteLength` with the actual BIN chunk, or validate `bufferViews` against their referenced buffers. A GLB can therefore pass the proxy while still failing inside the browser's GLTF parser with a malformed-buffer error.
+- The detail-viewer error handler only replaced the generic viewer error when the proxy returned a non-2xx response. If the proxy returned HTTP 200 and the GLTF parser then failed, the user saw the generic `Malformed buffer data: -1` message without a useful distinction.
+
+### Implementation on this branch
+- Extend the Worker GLB validator to check BIN chunk ordering/uniqueness, embedded buffer presence and length consistency, and each buffer view's referenced buffer and byte range.
+- Preserve the existing 75 MB cap, full-file GLB fetch, response status behavior for valid assets and all other non-GLB asset handling.
+- Improve the Space Radar detail-viewer fallback: show the Worker diagnostic for non-2xx responses, and a distinct message when the proxy returns HTTP 200 but the model viewer still cannot parse the GLB.
+- Bump the application cache key and Worker diagnostic version marker.
+- Add regression tests for missing BIN chunks, buffer-length mismatch, out-of-range buffer views, invalid buffer indices and the HTTP-200 viewer failure path.
+- Update README and this handbook in the same branch.
+- The BOGY project diary in the personal Library was located and its relevant source-data/geometry principles were reviewed. It was not edited or synchronized.
+
+### Verification status
+- Safety branch: `backup/before-spaceradar-buffer-validation-2026-12-09`, created from inspected `main` commit `3b05c09158ca685d53067108744f108353a921be`.
+- Implementation branch: `fix/spaceradar-buffer-validation-2026-12-09`.
+- Automated tests, PR checks, live GLB source verification, Cloudflare Worker upload/deployment and post-deployment preview checks remain pending. Do not claim the moon previews are fixed until these checks pass and the deployed models are tested.
