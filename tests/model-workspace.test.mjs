@@ -642,8 +642,9 @@ test("Space Radar GLB validator checks Meshopt compressed ranges and supports fa
 test("Space Radar model-viewer enables the Meshopt decoder before app creates preview elements", () => {
   const html = read("index.html");
   const config = html.indexOf("self.ModelViewerElement.meshoptDecoderLocation");
+  const configScript = html.indexOf('config.js?v=20261125-3');
   const app = html.indexOf("app.js?v=20261209-spaceradar-buffer-diagnostics-1");
-  assert.ok(config >= 0 && app > config, "Meshopt decoder must be configured before app.js creates model-viewer elements");
+  assert.ok(config >= 0 && configScript > config && app > configScript, "Meshopt decoder must be configured before config.js and app.js can load/create model-viewer elements");
   assert.match(html, /meshoptimizer@0\.25\.0\/meshopt_decoder\.js/);
 });
 
