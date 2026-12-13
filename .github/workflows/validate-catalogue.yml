@@ -6,13 +6,11 @@ on:
       - "data/**"
       - "tools/catalogue/**"
       - "tools/dimensions/**"
-      - ".github/workflows/validate-catalogue.yml"
   pull_request:
     paths:
       - "data/**"
       - "tools/catalogue/**"
       - "tools/dimensions/**"
-      - ".github/workflows/validate-catalogue.yml"
   workflow_dispatch:
 
 permissions:
