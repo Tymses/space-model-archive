@@ -767,3 +767,14 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - PR #50 baseline checks inspected: `Enforce project workflow` succeeded; `Validate catalogue data` succeeded; `Test model workspace` succeeded but performed unrelated Blender/Chromium integration for an About-page change; `Catalogue link audit` failed on third-party URL availability (HTTP 403 / TLS hostname failures). These are the observed reasons for narrowing triggers.
 - Workflow YAML and trigger routing are updated in this branch. Fresh GitHub Actions execution is required after opening the PR; no local test runner or GitHub Actions dispatch was used in this implementation step.
 - Rollback reference: `backup/before-ci-test-routing-2026-12-13` at `65de262f732ce8ece8ced9ff03937c7f773e6ec7`.
+
+
+## AI-use disclosure PR refreshed after CI routing merge — 13 December 2026
+
+- PR #51 (path-scoped CI test routing) passed its always-on `Enforce project workflow` check and its new `Frontend regression tests` workflow. Both jobs completed successfully on head commit `838f9592b2755894512523a661097bf403da745b`.
+- PR #51 was squash-merged into `main` as `48868db362f83011f9355b197fef7ec473c02dd0`.
+- PR #50 remains the AI-use disclosure change. Its original head was preserved at backup branch `backup/pr50-before-ci-refresh-2026-12-13`.
+- Refreshed PR #50's implementation branch on top of the new `main`, retaining only its intended About-page copy, styling, cache key and regression test, and preserving the CI routing merge as the first parent.
+- The About-page PR should now run the frontend regression workflow and the always-on project workflow check; Blender/Chromium, catalogue validation and external link audit are not expected for its changed paths.
+- The separate BOGY Library diary was not edited or synchronized.
+- Manual desktop/mobile browser verification and deployment verification remain outstanding until PR #50 is merged and the site is published.
