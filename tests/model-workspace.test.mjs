@@ -704,3 +704,17 @@ test("scaled STL export warns that some source models are view-only and may need
  assert.ok(row.includes("“Fix Model” in your slicer"));
  assert.ok(row.includes('class="scaling-export-note"'));
 });
+
+
+test("About page displays the German AI-use disclosure as a persistent standalone section",()=>{
+ const html=read("index.html");
+ const css=read("styles.css");
+ const start=html.indexOf('<section class="guide-ai-disclosure"');
+ const end=html.indexOf("</section>",start);
+ assert.ok(start>=0&&end>start,"AI-use disclosure section must exist in the About page");
+ const section=html.slice(start,end);
+ assert.ok(section.includes("Hinweis zur KI-Nutzung"));
+ assert.ok(section.includes("KI wurde zur Unterstützung bei der Recherche, Erklärung technischer Zusammenhänge und sprachlichen Überarbeitung eingesetzt. Die inhaltliche Prüfung und Verantwortung für die Arbeit liegen beim Verfasser."));
+ assert.doesNotMatch(section,/\shidden(?:\s|>|=)/);
+ assert.match(css,/\.guide-ai-disclosure\{/);
+});
