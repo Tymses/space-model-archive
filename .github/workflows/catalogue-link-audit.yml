@@ -9,14 +9,12 @@ on:
       - "cloudflare/**"
       - "tools/catalogue/tests/**"
       - "tools/catalogue/check_links.py"
-      - ".github/workflows/catalogue-link-audit.yml"
   push:
     branches: [main]
     paths:
       - "data/**"
       - "app.js"
       - "tools/catalogue/check_links.py"
-      - ".github/workflows/catalogue-link-audit.yml"
   schedule:
     - cron: "17 6 * * 1"
   workflow_dispatch:
