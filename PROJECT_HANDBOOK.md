@@ -758,6 +758,7 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - The model workspace regression suite remains included in the frontend workflow and in the conversion integration workflow. The latter runs only when conversion-relevant paths change.
 - GitHub path-filtered workflows can be skipped entirely when their paths do not match. Do not mark every path-specific workflow as a universally required branch-protection check; keep the always-on `Enforce project workflow` as the mandatory process check unless a reliable always-present aggregate check is introduced.
 - No branch-protection settings were changed by this work. Their live configuration was not modified or independently verified.
+- Workflow-file-only edits do not self-trigger the catalogue, link-audit or Blender integration workflows; those workflows retain `workflow_dispatch` for deliberate manual validation. The new frontend workflow is triggered by its own workflow file so its regression command is exercised when introduced or changed.
 
 ### Repository state and verification
 - Inspected `main` at `65de262f732ce8ece8ced9ff03937c7f773e6ec7` and read the handbook, workflow checklist and all four affected workflow definitions before editing.
