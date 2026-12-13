@@ -738,3 +738,31 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Space Radar's relief and colour map images are separate from its Meshopt-compressed GLB models; this fix addresses the GLB decode failure only.
 - Backup branch: `backup/before-spaceradar-meshopt-13-fix-2026-12-09`, created from inspected main `bcb3cc45200770f1c2e6da656163bdb7f9614cb6`.
 - Implementation branch: `fix/spaceradar-meshopt-13-2026-12-09`.
+
+
+## Path-scoped CI test routing — 13 December 2026
+
+### Objective
+- Run the tests relevant to changed code instead of starting the native Blender/browser conversion integration for ordinary About-page, HTML or CSS edits.
+- Keep the project workflow attestation as an always-on pull-request check; do not weaken the mandatory handbook update or process requirements.
+
+### Workflow routing changes
+- Added `.github/workflows/frontend-regression.yml`: changes to `app.js`, `index.html`, `styles.css`, `tests/model-workspace.test.mjs` or `tests/seo.test.mjs` run the Node.js frontend/model-workspace regression suite and SEO regression suite.
+- Narrowed `.github/workflows/test-model-workspace.yml`: HTML/CSS-only edits and changes to the general regression test file no longer start the expensive Chromium + native Blender integration. Changes to `app.js`, BLEND import/parser code, conversion-specific tests and STL utilities still start it because they can affect the conversion pipeline.
+- Narrowed `.github/workflows/validate-catalogue.yml` to catalogue data, catalogue tooling and dimension tooling. Frontend-only edits no longer run catalogue data validation and dimension-scanner suites.
+- Narrowed `.github/workflows/catalogue-link-audit.yml`: removed the broad `tests/**` trigger and replaced it with `tools/catalogue/tests/**`. Data, application/Worker, link-checker and catalogue-test changes still trigger the URL audit.
+
+### CI design safeguards
+- The workflow `Enforce project workflow` remains triggered for every pull request targeting `main`; it still requires the exact process attestation and a same-PR handbook update.
+- Tests are not deleted or globally disabled. Frontend tests remain on frontend paths; catalogue/dimension checks remain on catalogue paths; Blender/Chromium integration remains on conversion-relevant paths; link audit remains on source/catalogue/link-checker paths.
+- The model workspace regression suite remains included in the frontend workflow and in the conversion integration workflow. The latter runs only when conversion-relevant paths change.
+- GitHub path-filtered workflows can be skipped entirely when their paths do not match. Do not mark every path-specific workflow as a universally required branch-protection check; keep the always-on `Enforce project workflow` as the mandatory process check unless a reliable always-present aggregate check is introduced.
+- No branch-protection settings were changed by this work. Their live configuration was not modified or independently verified.
+
+### Repository state and verification
+- Inspected `main` at `65de262f732ce8ece8ced9ff03937c7f773e6ec7` and read the handbook, workflow checklist and all four affected workflow definitions before editing.
+- Created backup branch `backup/before-ci-test-routing-2026-12-13` at that exact main commit.
+- Implementation branch: `ci/path-scoped-test-routing-2026-12-13`.
+- PR #50 baseline checks inspected: `Enforce project workflow` succeeded; `Validate catalogue data` succeeded; `Test model workspace` succeeded but performed unrelated Blender/Chromium integration for an About-page change; `Catalogue link audit` failed on third-party URL availability (HTTP 403 / TLS hostname failures). These are the observed reasons for narrowing triggers.
+- Workflow YAML and trigger routing are updated in this branch. Fresh GitHub Actions execution is required after opening the PR; no local test runner or GitHub Actions dispatch was used in this implementation step.
+- Rollback reference: `backup/before-ci-test-routing-2026-12-13` at `65de262f732ce8ece8ced9ff03937c7f773e6ec7`.
