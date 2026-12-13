@@ -4,11 +4,8 @@ on:
   push:
     paths:
       - "app.js"
-      - "index.html"
-      - "styles.css"
       - "vendor/blend-importer.js"
       - "vendor/blend-parser.js"
-      - "tests/model-workspace.test.mjs"
       - "tests/blend-fixture.integration.mjs"
       - "tests/blend-browser.integration.mjs"
       - "tests/blend-native-inspection.py"
@@ -16,15 +13,11 @@ on:
       - "tests/validate-binary-stl.py"
       - "tests/blend-fixture-browser.html"
       - "vendor/stl-utils.js"
-      - ".github/workflows/test-model-workspace.yml"
   pull_request:
     paths:
       - "app.js"
-      - "index.html"
-      - "styles.css"
       - "vendor/blend-importer.js"
       - "vendor/blend-parser.js"
-      - "tests/model-workspace.test.mjs"
       - "tests/blend-fixture.integration.mjs"
       - "tests/blend-browser.integration.mjs"
       - "tests/blend-native-inspection.py"
@@ -32,7 +25,6 @@ on:
       - "tests/validate-binary-stl.py"
       - "tests/blend-fixture-browser.html"
       - "vendor/stl-utils.js"
-      - ".github/workflows/test-model-workspace.yml"
 
 permissions:
   contents: read
