@@ -738,3 +738,27 @@ This standing policy does not authorize merging when checks fail, the diff is un
 - Space Radar's relief and colour map images are separate from its Meshopt-compressed GLB models; this fix addresses the GLB decode failure only.
 - Backup branch: `backup/before-spaceradar-meshopt-13-fix-2026-12-09`, created from inspected main `bcb3cc45200770f1c2e6da656163bdb7f9614cb6`.
 - Implementation branch: `fix/spaceradar-meshopt-13-2026-12-09`.
+
+
+## AI-use disclosure on the About page — 13 December 2026
+
+### Pre-flight and repository state
+- Read this handbook and `SPACEMESHER_WORKFLOW_CHECKLIST.md` before implementation; inspected the About section in `index.html`, its related rules in `styles.css`, the guide-tab behavior in `app.js`, and the existing model-workspace regression suite.
+- Confirmed inspected `main` is commit `65de262f732ce8ece8ced9ff03937c7f773e6ec7` (the latest repository commit returned by GitHub); a direct compare of `main` with that SHA reported identical, with zero commits ahead or behind.
+- Reviewed the recent commit history, visible backup/feature branches and open pull requests. No open About-page or AI-disclosure change was present.
+- Created safety branch `backup/before-ai-disclosure-about-2026-12-13` from the exact inspected main commit.
+- Created implementation branch `docs/ai-use-disclosure-about-2026-12-13` from the same commit.
+
+### Scoped implementation
+- Added the supplied German AI-use statement as a standalone, always-visible section at the bottom of the About page, outside the tab-controlled guide panels.
+- Added a restrained matching style in `styles.css` and updated its cache key in `index.html` so the new style is published without stale CSS.
+- Added a regression test that checks the section, exact wording, persistent visibility and stylesheet rule.
+- No catalogue records, model geometry, source links, scaling behavior or unrelated page content were changed.
+
+### Verification and limits
+- Automated regression test: added to `tests/model-workspace.test.mjs`; execution and GitHub Actions results are pending the pull request.
+- Manual browser verification at desktop/mobile breakpoints has not been performed; do not claim visual publication before deployment and browser review.
+- The separate BOGY project diary in the personal Library was found in the accessible search results but was not edited or synchronized; this website-copy change does not require changing the diary. No external synchronization is claimed.
+- Changed files: `index.html`, `styles.css`, `tests/model-workspace.test.mjs`, `PROJECT_HANDBOOK.md`.
+- Backup branch / rollback reference: `backup/before-ai-disclosure-about-2026-12-13` at `65de262f732ce8ece8ced9ff03937c7f773e6ec7`.
+- Implementation branch: `docs/ai-use-disclosure-about-2026-12-13`.
