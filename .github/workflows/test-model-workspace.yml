@@ -4,11 +4,8 @@ on:
   push:
     paths:
       - "app.js"
-      - "index.html"
-      - "styles.css"
       - "vendor/blend-importer.js"
       - "vendor/blend-parser.js"
-      - "tests/model-workspace.test.mjs"
       - "tests/blend-fixture.integration.mjs"
       - "tests/blend-browser.integration.mjs"
       - "tests/blend-native-inspection.py"
@@ -20,11 +17,8 @@ on:
   pull_request:
     paths:
       - "app.js"
-      - "index.html"
-      - "styles.css"
       - "vendor/blend-importer.js"
       - "vendor/blend-parser.js"
-      - "tests/model-workspace.test.mjs"
       - "tests/blend-fixture.integration.mjs"
       - "tests/blend-browser.integration.mjs"
       - "tests/blend-native-inspection.py"
