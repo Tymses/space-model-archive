@@ -715,6 +715,6 @@ test("About page displays the German AI-use disclosure as a persistent standalon
  const section=html.slice(start,end);
  assert.ok(section.includes("Hinweis zur KI-Nutzung"));
  assert.ok(section.includes("KI wurde zur Unterstützung bei der Recherche, Erklärung technischer Zusammenhänge und sprachlichen Überarbeitung eingesetzt. Die inhaltliche Prüfung und Verantwortung für die Arbeit liegen beim Verfasser."));
- assert.doesNotMatch(section,/\\shidden(?:\\s|>|=)/);
- assert.match(css,/\\.guide-ai-disclosure\\{/);
+ assert.doesNotMatch(section,/\shidden(?:\s|>|=)/);
+ assert.match(css,/\.guide-ai-disclosure\{/);
 });
